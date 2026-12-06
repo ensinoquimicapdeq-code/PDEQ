@@ -51,20 +51,24 @@ SMTP (acima) permite, no futuro, um botão "Esqueci a senha" no site.
 
 Em **Authentication → URL Configuration**:
 
-- **Site URL**: `https://ensinoquimicapdeq-code.github.io/PDEQ/`
+- **Site URL**: o endereço do site na Vercel, por exemplo `https://pdeq.vercel.app/` (o endereço exato aparece no
+  painel da Vercel depois da primeira publicação; se depois ligar um domínio próprio, troque por ele).
 - **Redirect URLs**, adicione:
-  - `https://ensinoquimicapdeq-code.github.io/PDEQ/**`
-  - `http://localhost:5173/PDEQ/**` (para testar no computador)
+  - `https://pdeq.vercel.app/**` (o mesmo endereço acima, com `**` no fim)
+  - `https://*-ensinoquimicapdeq-code.vercel.app/**` (prévias que a Vercel gera para cada branch; ajuste ao nome da
+    sua equipe na Vercel)
+  - `http://localhost:5173/**` (para testar no computador)
 
 ## 5. Passar os dados para o site
 
-**No GitHub** (para o site publicado):
+**Na Vercel** (para o site publicado):
 
-1. No repositório, abra **Settings → Secrets and variables → Actions → aba Variables → New repository variable**.
-2. Crie duas variáveis:
+1. No projeto PDEQ da Vercel, abra **Settings → Environment Variables**.
+2. Crie duas variáveis, marcando **Production** e **Preview**:
    - `VITE_SUPABASE_URL` = o Project URL
    - `VITE_SUPABASE_ANON_KEY` = a chave anon / publishable
-3. Abra **Actions → Publicar no GitHub Pages → Run workflow** (ou faça qualquer push na `main`).
+3. Abra **Deployments**, clique nos três pontos da publicação mais recente e escolha **Redeploy**. As variáveis só
+   entram no site numa publicação nova.
 
 Quando a publicação terminar, a página **Turmas** do site mostra as abas **Entrar** e **Criar conta**.
 

@@ -1,9 +1,9 @@
 name: Verificação
 
+# Roda em todo push (inclusive na main, que a Vercel publica) e em pull requests.
 on:
   pull_request:
   push:
-    branches-ignore: [main]
 
 jobs:
   check:
@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run test:db
       - run: npm run build

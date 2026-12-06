@@ -1,8 +1,8 @@
-name: Publicar no GitHub Pages
+# O site agora é publicado pela Vercel (vercel.json). Este fluxo ficou só manual,
+# para publicar uma cópia no GitHub Pages se um dia for preciso (Actions → Run workflow).
+name: Publicar no GitHub Pages (manual)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

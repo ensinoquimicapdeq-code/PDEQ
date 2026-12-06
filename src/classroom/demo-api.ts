@@ -103,7 +103,7 @@ function seed(): Store {
         title: 'Roteiro da aula prática: preparo de soluções',
         body: 'Leiam antes da aula de laboratório. Tragam jaleco e óculos.',
         topic_id: 'solucoes',
-        links: [{ title: 'Simulação de titulação no PDEQ', url: '/PDEQ/simulacoes/titulacao' }],
+        links: [{ title: 'Simulação de titulação no PDEQ', url: `${import.meta.env.BASE_URL}simulacoes/titulacao` }],
         attachments: [{ path: `${cid}/roteiro.pdf`, name: 'roteiro-preparo-de-solucoes.pdf', size: 482_113 }],
         pinned: false, created_at: ago(52), edited_at: null,
       },

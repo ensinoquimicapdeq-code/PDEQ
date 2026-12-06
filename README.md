@@ -28,7 +28,7 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173/PDEQ/.
+Abra http://localhost:5173/.
 
 Para testar as Turmas sem servidor, com dados fictícios e uma barra para trocar entre professora e alunos:
 
@@ -51,11 +51,22 @@ Para usar o Supabase de verdade, copie `.env.example` para `.env.local` e preenc
 
 ## Publicação
 
-Cada `push` na branch `main` roda os testes e publica o site no GitHub Pages
-(`.github/workflows/deploy.yml`). Na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**.
-O endereço fica `https://<usuário>.github.io/PDEQ/`.
+O site é publicado pela [Vercel](https://vercel.com), ligada a este repositório: cada `push` na `main` publica o
+site, e cada branch ou pull request ganha um endereço de prévia. A configuração está em `vercel.json` (rotas do app,
+cache das figuras e cabeçalhos de segurança).
 
-Pull requests e outras branches rodam só a verificação (`.github/workflows/ci.yml`).
+Para ligar pela primeira vez:
+
+1. Em https://vercel.com, entre com a conta do GitHub e clique em **Add New → Project**.
+2. Importe o repositório `ensinoquimicapdeq-code/PDEQ`. A Vercel reconhece o Vite e lê o `vercel.json`; não é preciso
+   mudar nada nas opções de build.
+3. Antes de **Deploy**, abra **Environment Variables** e crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (veja
+   [docs/SUPABASE.md](docs/SUPABASE.md)). Sem elas, o site funciona com as Turmas desligadas.
+4. Depois da primeira publicação, atualize no Supabase o **Site URL** e as **Redirect URLs** com o endereço da Vercel
+   (passo 4 de [docs/SUPABASE.md](docs/SUPABASE.md)).
+
+Todo `push` e pull request também roda lint, tipos, testes e regras do banco no GitHub Actions
+(`.github/workflows/ci.yml`). A publicação no GitHub Pages (`deploy.yml`) ficou só manual.
 
 ## Organização do código
 
