@@ -7,6 +7,7 @@ import './styles/layout.css'
 import './styles/ui.css'
 import './styles/pages.css'
 import './styles/simulations.css'
+import './styles/classroom.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

@@ -1,0 +1,233 @@
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
+import type {
+  Assignment,
+  Attachment,
+  ClassroomApi,
+  ClassRoom,
+  Comment,
+  MyClass,
+  Post,
+  PostReaction,
+  RosterEntry,
+  Submission,
+} from './types'
+
+const PERSON = 'id, full_name, avatar_url'
+const BUCKET = 'materiais'
+
+/** Traduz erros do servidor para frases que a pessoa entende. */
+function friendly(error: PostgrestError | { message: string }): Error {
+  const msg = error.message ?? ''
+  if (/JWT|not authenticated|Auth session missing/i.test(msg)) return new Error('Sua sessão expirou. Entre de novo.')
+  if (/row-level security|permission denied/i.test(msg)) return new Error('Você não tem permissão para fazer isso nesta turma.')
+  if (/duplicate key.*submissions/i.test(msg)) return new Error('Você já entregou esta atividade.')
+  if (/Failed to fetch|NetworkError/i.test(msg)) return new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
+  return new Error(msg || 'Algo deu errado. Tente de novo.')
+}
+
+function must<T>(res: { data: T; error: PostgrestError | null }): T {
+  if (res.error) throw friendly(res.error)
+  return res.data
+}
+
+export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
+  const uid = async () => {
+    const { data } = await sb.auth.getSession()
+    const id = data.session?.user.id
+    if (!id) throw new Error('Entre com sua conta para continuar.')
+    return id
+  }
+
+  return {
+    mode: 'supabase',
+
+    async myClasses() {
+      const me = await uid()
+      const rows = must(
+        await sb.from('class_members').select('role, class:classes(*)').eq('user_id', me),
+      ) as unknown as Array<{ role: MyClass['role']; class: ClassRoom }>
+      return rows
+        .filter((r) => r.class)
+        .map((r) => ({ ...r.class, role: r.role }))
+        .sort((a, b) => Number(a.archived) - Number(b.archived) || b.created_at.localeCompare(a.created_at))
+    },
+
+    async createClass(name, section, description) {
+      return must(
+        await sb.rpc('create_class', { p_name: name, p_section: section, p_description: description }).single(),
+      ) as ClassRoom
+    },
+
+    async joinClass(code) {
+      return must(await sb.rpc('join_class', { p_code: code })) as string
+    },
+
+    async getClass(id) {
+      const me = await uid()
+      const cls = must(await sb.from('classes').select('*').eq('id', id).maybeSingle()) as ClassRoom | null
+      if (!cls) return null
+      const member = must(
+        await sb.from('class_members').select('role').eq('class_id', id).eq('user_id', me).maybeSingle(),
+      ) as { role: MyClass['role'] } | null
+      return member ? { ...cls, role: member.role } : null
+    },
+
+    async updateClass(id, patch) {
+      must(await sb.from('classes').update(patch).eq('id', id))
+    },
+
+    async regenerateCode(id) {
+      return must(await sb.rpc('regenerate_class_code', { cid: id })) as string
+    },
+
+    async deleteClass(id) {
+      must(await sb.from('classes').delete().eq('id', id))
+    },
+
+    async roster(classId) {
+      return must(await sb.rpc('class_roster', { cid: classId })) as RosterEntry[]
+    },
+
+    async setRole(classId, userId, role) {
+      must(await sb.from('class_members').update({ role }).eq('class_id', classId).eq('user_id', userId))
+    },
+
+    async removeMember(classId, userId) {
+      must(await sb.from('class_members').delete().eq('class_id', classId).eq('user_id', userId))
+    },
+
+    async feed(classId) {
+      const posts = must(
+        await sb
+          .from('posts')
+          .select(`*, author:profiles!posts_author_id_fkey(${PERSON})`)
+          .eq('class_id', classId)
+          .order('created_at', { ascending: false })
+          .limit(200),
+      ) as unknown as Post[]
+      const ids = posts.map((p) => p.id)
+      if (!ids.length) return { posts, comments: [], reactions: [] }
+      const [comments, reactions] = await Promise.all([
+        sb
+          .from('comments')
+          .select(`id, post_id, body, created_at, author:profiles!comments_author_id_fkey(${PERSON})`)
+          .in('post_id', ids)
+          .order('created_at'),
+        sb.from('post_reactions').select('post_id, user_id, emoji').in('post_id', ids),
+      ])
+      return {
+        posts,
+        comments: must(comments) as unknown as Comment[],
+        reactions: must(reactions) as PostReaction[],
+      }
+    },
+
+    async createPost(classId, post) {
+      const me = await uid()
+      must(await sb.from('posts').insert({ ...post, class_id: classId, author_id: me }))
+    },
+
+    async updatePost(postId, patch) {
+      must(await sb.from('posts').update({ ...patch, edited_at: new Date().toISOString() }).eq('id', postId))
+    },
+
+    async deletePost(postId) {
+      must(await sb.from('posts').delete().eq('id', postId))
+    },
+
+    async addComment(postId, body) {
+      const me = await uid()
+      must(await sb.from('comments').insert({ post_id: postId, author_id: me, body }))
+    },
+
+    async deleteComment(commentId) {
+      must(await sb.from('comments').delete().eq('id', commentId))
+    },
+
+    async toggleReaction(postId, emoji, on) {
+      const me = await uid()
+      if (on) must(await sb.from('post_reactions').insert({ post_id: postId, user_id: me, emoji }))
+      else must(await sb.from('post_reactions').delete().match({ post_id: postId, user_id: me, emoji }))
+    },
+
+    async uploadFile(classId, file) {
+      const safe = file.name.normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)
+      const path = `${classId}/${crypto.randomUUID()}-${safe}`
+      const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+      if (error) {
+        if (/exceeded|too large|size/i.test(error.message)) throw new Error(`"${file.name}" passa de 20 MB.`)
+        if (/mime|type/i.test(error.message)) throw new Error(`O tipo do arquivo "${file.name}" não é aceito.`)
+        throw friendly(error)
+      }
+      return { path, name: file.name, size: file.size } satisfies Attachment
+    },
+
+    async fileUrl(path) {
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 60 * 60)
+      if (error) throw friendly(error)
+      return data.signedUrl
+    },
+
+    async removeFiles(paths) {
+      if (paths.length) await sb.storage.from(BUCKET).remove(paths)
+    },
+
+    subscribe(classId, onChange) {
+      const channel = sb
+        .channel(`turma-${classId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'posts', filter: `class_id=eq.${classId}` }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reactions' }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'submissions', filter: `class_id=eq.${classId}` }, onChange)
+        .subscribe()
+      return () => {
+        void sb.removeChannel(channel)
+      }
+    },
+
+    async assignments(classId) {
+      return must(
+        await sb.from('assignments').select('*').eq('class_id', classId).order('created_at', { ascending: false }),
+      ) as Assignment[]
+    },
+
+    async createAssignment(classId, a, answerKey) {
+      return must(
+        await sb.rpc('create_assignment', {
+          cid: classId,
+          p_title: a.title,
+          p_instructions: a.instructions,
+          p_kind: a.kind,
+          p_topic_ids: a.topic_ids,
+          p_question_ids: a.question_ids,
+          p_answers: answerKey,
+          p_due_at: a.due_at,
+          p_allow_late: a.allow_late,
+        }),
+      ) as string
+    },
+
+    async updateAssignment(id, patch) {
+      must(await sb.from('assignments').update(patch).eq('id', id))
+    },
+
+    async deleteAssignment(id) {
+      must(await sb.from('assignments').delete().eq('id', id))
+    },
+
+    async submissions(classId) {
+      return must(await sb.from('submissions').select('*').eq('class_id', classId)) as Submission[]
+    },
+
+    async submit(assignmentId, answers) {
+      const me = await uid()
+      return must(
+        await sb.from('submissions').insert({ assignment_id: assignmentId, student_id: me, answers }).select('*').single(),
+      ) as Submission
+    },
+
+    async allowRetry(submissionId) {
+      must(await sb.from('submissions').delete().eq('id', submissionId))
+    },
+  }
+}

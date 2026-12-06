@@ -1,0 +1,187 @@
+/** Tipos das tabelas de supabase/migrations/0001_turmas.sql, como o site os usa. */
+
+export type Role = 'teacher' | 'student'
+
+export interface Person {
+  id: string
+  full_name: string
+  avatar_url: string | null
+}
+
+export interface ClassRoom {
+  id: string
+  name: string
+  section: string
+  description: string
+  code: string
+  owner_id: string
+  students_can_post: boolean
+  archived: boolean
+  created_at: string
+}
+
+export interface MyClass extends ClassRoom {
+  role: Role
+}
+
+export interface RosterEntry {
+  user_id: string
+  full_name: string
+  avatar_url: string | null
+  /** Só vem preenchido para professores */
+  email: string | null
+  role: Role
+  joined_at: string
+}
+
+export interface LinkItem {
+  title: string
+  url: string
+}
+
+export interface Attachment {
+  path: string
+  name: string
+  size: number
+}
+
+export type PostKind = 'aviso' | 'material'
+
+export interface Post {
+  id: string
+  class_id: string
+  kind: PostKind
+  title: string
+  body: string
+  topic_id: string | null
+  links: LinkItem[]
+  attachments: Attachment[]
+  pinned: boolean
+  created_at: string
+  edited_at: string | null
+  author: Person
+}
+
+export interface Comment {
+  id: string
+  post_id: string
+  body: string
+  created_at: string
+  author: Person
+}
+
+export const REACTIONS = ['👍', '💡', '❓', '🎉'] as const
+export type Reaction = (typeof REACTIONS)[number]
+export const REACTION_LABEL: Record<Reaction, string> = {
+  '👍': 'Curti',
+  '💡': 'Entendi',
+  '❓': 'Tenho dúvida',
+  '🎉': 'Comemorar',
+}
+
+export interface PostReaction {
+  post_id: string
+  user_id: string
+  emoji: Reaction
+}
+
+export type AssignmentKind = 'exercicios' | 'simulado'
+
+export interface Assignment {
+  id: string
+  class_id: string
+  title: string
+  instructions: string
+  kind: AssignmentKind
+  topic_ids: string[]
+  question_ids: string[]
+  due_at: string | null
+  allow_late: boolean
+  created_by: string
+  created_at: string
+}
+
+export interface SubmissionAnswer {
+  questionId: string
+  /** Índice original da alternativa, ou null em branco */
+  chosen: number | null
+}
+
+export interface Submission {
+  id: string
+  assignment_id: string
+  class_id: string
+  student_id: string
+  answers: SubmissionAnswer[]
+  correct: number
+  total: number
+  score: number
+  late: boolean
+  submitted_at: string
+}
+
+export interface NewPost {
+  kind: PostKind
+  title: string
+  body: string
+  topic_id: string | null
+  links: LinkItem[]
+  attachments: Attachment[]
+  pinned: boolean
+}
+
+export interface NewAssignment {
+  title: string
+  instructions: string
+  kind: AssignmentKind
+  topic_ids: string[]
+  question_ids: string[]
+  due_at: string | null
+  allow_late: boolean
+}
+
+export interface Feed {
+  posts: Post[]
+  comments: Comment[]
+  reactions: PostReaction[]
+}
+
+/**
+ * Tudo que as telas de turma pedem ao servidor. Há duas implementações:
+ * Supabase (produção) e demonstração em memória (desenvolvimento e testes).
+ */
+export interface ClassroomApi {
+  readonly mode: 'supabase' | 'demo'
+  myClasses(): Promise<MyClass[]>
+  createClass(name: string, section: string, description: string): Promise<ClassRoom>
+  joinClass(code: string): Promise<string>
+  getClass(id: string): Promise<MyClass | null>
+  updateClass(id: string, patch: Partial<Pick<ClassRoom, 'name' | 'section' | 'description' | 'students_can_post' | 'archived'>>): Promise<void>
+  regenerateCode(id: string): Promise<string>
+  deleteClass(id: string): Promise<void>
+  roster(classId: string): Promise<RosterEntry[]>
+  setRole(classId: string, userId: string, role: Role): Promise<void>
+  removeMember(classId: string, userId: string): Promise<void>
+
+  feed(classId: string): Promise<Feed>
+  createPost(classId: string, post: NewPost): Promise<void>
+  updatePost(postId: string, patch: Partial<NewPost>): Promise<void>
+  deletePost(postId: string): Promise<void>
+  addComment(postId: string, body: string): Promise<void>
+  deleteComment(commentId: string): Promise<void>
+  toggleReaction(postId: string, emoji: Reaction, on: boolean): Promise<void>
+  uploadFile(classId: string, file: File): Promise<Attachment>
+  fileUrl(path: string): Promise<string>
+  removeFiles(paths: string[]): Promise<void>
+  /** Avisa quando algo muda no mural ou nas entregas. Devolve a função para parar. */
+  subscribe(classId: string, onChange: () => void): () => void
+
+  assignments(classId: string): Promise<Assignment[]>
+  createAssignment(classId: string, a: NewAssignment, answerKey: Record<string, number>): Promise<string>
+  updateAssignment(id: string, patch: Partial<Pick<Assignment, 'title' | 'instructions' | 'due_at' | 'allow_late'>>): Promise<void>
+  deleteAssignment(id: string): Promise<void>
+  /** Professor: todas da turma. Aluno: só as próprias (garantido pelo servidor). */
+  submissions(classId: string): Promise<Submission[]>
+  submit(assignmentId: string, answers: SubmissionAnswer[]): Promise<Submission>
+  allowRetry(submissionId: string): Promise<void>
+}

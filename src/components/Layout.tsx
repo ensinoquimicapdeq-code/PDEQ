@@ -1,12 +1,15 @@
 import { Suspense, useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { DemoBar } from '../classroom/ui'
 import { Icon, type IconName } from './Icon'
 
-const NAV: Array<{ to: string; label: string; icon: IconName; end?: boolean }> = [
-  { to: '/', label: 'Início', icon: 'home', end: true },
+const NAV: Array<{ to: string; label: string; icon: IconName; end?: boolean; mobile?: false }> = [
+  // No celular, o logotipo já leva à página inicial: a barra de baixo fica com cinco itens.
+  { to: '/', label: 'Início', icon: 'home', end: true, mobile: false },
   { to: '/conteudos', label: 'Conteúdos', icon: 'book' },
   { to: '/simulacoes', label: 'Simulações', icon: 'flask' },
   { to: '/simulado', label: 'Simulado', icon: 'clipboard' },
+  { to: '/turmas', label: 'Turmas', icon: 'users' },
   { to: '/desempenho', label: 'Desempenho', icon: 'chart' },
 ]
 
@@ -39,6 +42,7 @@ export function Layout() {
         Pular para o conteúdo
       </a>
       <ScrollToTop />
+      <DemoBar />
       <header className="site-header no-print">
         <div className="site-header-inner">
           <Logo />
@@ -68,6 +72,7 @@ export function Layout() {
             </p>
           </div>
           <nav aria-label="Rodapé" className="footer-links">
+            <Link to="/turmas">Turmas</Link>
             <Link to="/professores">Para professores</Link>
             <Link to="/sobre">Sobre o projeto</Link>
             <Link to="/desempenho">Meu desempenho</Link>
@@ -76,7 +81,7 @@ export function Layout() {
       </footer>
 
       <nav aria-label="Principal" className="tab-bar no-print">
-        {NAV.map((item) => (
+        {NAV.filter((item) => item.mobile !== false).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className="tab-bar-link">
             <Icon name={item.icon} />
             <span>{item.label}</span>

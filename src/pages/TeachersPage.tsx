@@ -90,9 +90,29 @@ export default function TeachersPage() {
       <section className="block">
         <h2 className="block-title">Acompanhamento da turma</h2>
         <p>
-          Nesta versão, o progresso fica salvo no aparelho de cada estudante, sem cadastro. Para acompanhar a turma,
-          peça o relatório impresso ou em PDF da página <Link to="/desempenho">Desempenho</Link>, ou o resultado de um
-          simulado. Um painel do professor, com dados de toda a turma, está previsto para uma próxima etapa do projeto.
+          Em <Link to="/turmas">Turmas</Link>, entre com sua conta Google, crie a turma e passe o código aos
+          estudantes. Lá você tem:
+        </p>
+        <ul className="plain-list">
+          <li>
+            <strong>Mural</strong> para avisos, materiais e dúvidas, com comentários e reações. A reação "Tenho dúvida"
+            mostra quantos estudantes não entenderam um aviso.
+          </li>
+          <li>
+            <strong>Atividades com prazo</strong> montadas com as questões da plataforma e corrigidas na hora da
+            entrega. Entregas atrasadas ficam marcadas.
+          </li>
+          <li>
+            <strong>Materiais</strong> (PDF, slides, links) organizados pelos temas da plataforma.
+          </li>
+          <li>
+            <strong>Painel</strong> com notas por estudante, acerto por tema, as questões que a turma mais errou, quem
+            precisa de atenção e a planilha de notas para o diário.
+          </li>
+        </ul>
+        <p>
+          Quem não usa as turmas continua podendo pedir o relatório da página{' '}
+          <Link to="/desempenho">Desempenho</Link>, que funciona sem cadastro.
         </p>
       </section>
 

@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Icon, type IconName } from '../../components/Icon'
+import { AssignmentsTab } from '../../classroom/Assignments'
+import { useClass } from '../../classroom/ClassContext'
+import { DashboardTab } from '../../classroom/Dashboard'
+import { FeedTab } from '../../classroom/Feed'
+import { MaterialsTab } from '../../classroom/Materials'
+import { PeopleTab } from '../../classroom/People'
+import { CopyButton } from '../../classroom/ui'
+import { ClassShell } from './ClassShell'
+
+type TabId = 'mural' | 'atividades' | 'materiais' | 'pessoas' | 'painel'
+
+const TABS: Array<{ id: TabId; label: string; icon: IconName; teacherOnly?: boolean }> = [
+  { id: 'mural', label: 'Mural', icon: 'megaphone' },
+  { id: 'atividades', label: 'Atividades', icon: 'clipboard' },
+  { id: 'materiais', label: 'Materiais', icon: 'book' },
+  { id: 'pessoas', label: 'Pessoas', icon: 'users' },
+  { id: 'painel', label: 'Painel', icon: 'chart', teacherOnly: true },
+]
+
+export default function ClassPage() {
+  return (
+    <ClassShell>
+      <ClassView />
+    </ClassShell>
+  )
+}
+
+function ClassView() {
+  const { cls, isTeacher, assignments, submissions, me } = useClass()
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const [now] = useState(() => Date.now())
+  const tabs = TABS.filter((t) => !t.teacherOnly || isTeacher)
+  const requested = params.get('aba') as TabId | null
+  const tab = tabs.find((t) => t.id === requested)?.id ?? 'mural'
+
+  const pending = isTeacher
+    ? 0
+    : assignments.filter(
+        (a) => !submissions.some((s) => s.assignment_id === a.id && s.student_id === me) && (!a.due_at || a.allow_late || Date.parse(a.due_at) > now),
+      ).length
+
+  return (
+    <div className="page class-page">
+      <header className="class-header">
+        <Link to="/turmas" className="back-link">
+          <Icon name="arrowLeft" size={16} /> Suas turmas
+        </Link>
+        <div className="class-header-main">
+          <div>
+            <p className="eyebrow">{cls.section || (isTeacher ? 'Você é professor' : 'Turma')}</p>
+            <h1 className="class-title">{cls.name}</h1>
+            {cls.archived && <p className="tag">Arquivada</p>}
+          </div>
+          {isTeacher && (
+            <div className="class-code">
+              <span className="mono class-code-label">Código da turma</span>
+              <span className="mono class-code-value">{cls.code}</span>
+              <CopyButton text={cls.code} label="Copiar" />
+            </div>
+          )}
+        </div>
+        <nav className="class-tabs" aria-label="Seções da turma">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="class-tab"
+              aria-current={tab === t.id ? 'page' : undefined}
+              onClick={() => setParams(t.id === 'mural' ? {} : { aba: t.id }, { replace: true })}
+            >
+              <Icon name={t.icon} size={18} />
+              {t.label}
+              {t.id === 'atividades' && pending > 0 && (
+                <span className="tab-count mono" aria-label={`${pending} para fazer`}>
+                  {pending}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {tab === 'mural' && <FeedTab />}
+      {tab === 'atividades' && <AssignmentsTab onCreated={(id) => navigate(`/turmas/${cls.id}/atividades/${id}`)} />}
+      {tab === 'materiais' && <MaterialsTab />}
+      {tab === 'pessoas' && <PeopleTab />}
+      {tab === 'painel' && <DashboardTab />}
+    </div>
+  )
+}

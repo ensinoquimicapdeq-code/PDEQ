@@ -10,9 +10,12 @@ presenciais de Química dos cursos técnicos com:
 - **Simulações**: balanceador de equações, titulação ácido-base com indicadores, calculadora de massa molar e
   tabela periódica.
 - **Painel de desempenho** com domínio por tema, histórico de simulados e sugestões do que revisar.
+- **Turmas**, com login Google: mural com avisos, comentários e reações; atividades com prazo e correção automática;
+  materiais por tema; e o painel do professor com notas, acerto por tema, questões mais erradas e planilha CSV.
 - **Orientações para professores** sobre como usar a plataforma em sala.
 
-Funciona no celular e no computador, sem cadastro. O progresso fica salvo no navegador do estudante.
+Funciona no celular e no computador. Estudar não exige cadastro: o progresso fica salvo no navegador do estudante.
+Só as Turmas usam conta e servidor (Supabase); veja [docs/SUPABASE.md](docs/SUPABASE.md).
 
 ## Rodar no computador
 
@@ -25,6 +28,15 @@ npm run dev
 
 Abra http://localhost:5173/PDEQ/.
 
+Para testar as Turmas sem servidor, com dados fictícios e uma barra para trocar entre professora e alunos:
+
+```bash
+VITE_PDEQ_DEMO=1 npm run dev
+```
+
+Para usar o Supabase de verdade, copie `.env.example` para `.env.local` e preencha (veja
+[docs/SUPABASE.md](docs/SUPABASE.md)).
+
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Servidor de desenvolvimento com recarga automática |
@@ -32,7 +44,8 @@ Abra http://localhost:5173/PDEQ/.
 | `npm run lint` | Verificação de código (oxlint) |
 | `npm run build` | Gera o site final em `dist/` |
 | `npm run preview` | Serve o `dist/` para conferência |
-| `npm run check` | Lint, tipos e testes de uma vez |
+| `npm run test:db` | Testa as regras de acesso do banco (migrações em `supabase/`) num Postgres embutido |
+| `npm run check` | Lint, tipos e todos os testes de uma vez |
 
 ## Publicação
 
@@ -51,16 +64,21 @@ src/
     chemistry/      Tabela periódica, fórmulas, balanceamento, pH, distribuição eletrônica
     quiz.ts         Embaralhamento e montagem de simulados
     progress.ts     Progresso do estudante (funções puras)
-  services/         Onde o progresso é guardado (hoje: localStorage)
+  services/         Progresso (localStorage), cliente Supabase e login
+  classroom/        Turmas: tipos, acesso ao servidor, modo demonstração, painel e abas
+  pages/classroom/  Telas das turmas
   components/       Peças de interface reutilizadas
   simulations/      As quatro simulações (carregadas sob demanda)
   pages/            Uma tela por rota
   styles/           Tokens de design e estilos
 ```
 
-O progresso passa pela interface `ProgressRepository` (`src/services/progress-store.ts`). Para guardar os dados num
-servidor e criar o painel do professor com a turma inteira, basta uma nova implementação dessa interface: as telas
-não mudam.
+O progresso individual passa pela interface `ProgressRepository` (`src/services/progress-store.ts`).
+
+As telas das turmas falam com o servidor pela interface `ClassroomApi` (`src/classroom/types.ts`), que tem duas
+implementações: Supabase (produção) e demonstração em memória. Quem protege os dados são as regras do banco
+(`supabase/migrations/`): cada consulta só devolve o que o usuário pode ver, e a nota é calculada no servidor, a
+partir de um gabarito que estudantes não conseguem ler.
 
 ## Incluir conteúdo
 

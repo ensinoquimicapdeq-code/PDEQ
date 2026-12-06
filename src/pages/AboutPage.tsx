@@ -68,8 +68,15 @@ export default function AboutPage() {
       <section className="block">
         <h2 className="block-title">Privacidade</h2>
         <p>
-          A plataforma não pede cadastro e não envia respostas para nenhum servidor. O progresso fica guardado apenas no
-          navegador do aparelho usado, e pode ser apagado a qualquer momento na página Desempenho.
+          Conteúdos, exercícios, simulados e simulações não pedem cadastro e não enviam respostas para nenhum servidor.
+          Esse progresso fica guardado apenas no navegador do aparelho usado, e pode ser apagado a qualquer momento na
+          página Desempenho.
+        </p>
+        <p>
+          As Turmas pedem login com conta Google. Nelas ficam guardados o nome, o e-mail e a foto da conta, as
+          publicações, os comentários e as entregas de atividades. Só participantes da mesma turma veem o nome de cada
+          um; e-mails e notas, só os professores da turma. Ao apagar uma turma, o professor apaga também tudo o que foi
+          publicado e entregue nela.
         </p>
       </section>
     </div>
