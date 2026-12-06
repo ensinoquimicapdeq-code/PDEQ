@@ -101,3 +101,18 @@ describe('progresso', () => {
     expect(migrate('lixo')).toEqual(emptyProgress())
   })
 })
+
+describe('telefone', () => {
+  it('formata celular e fixo, também durante a digitação', async () => {
+    const { formatPhone, phoneDigits, validPhone } = await import('./format')
+    expect(formatPhone('98988887777')).toBe('(98) 98888-7777')
+    expect(formatPhone('9832221111')).toBe('(98) 3222-1111')
+    expect(formatPhone('989')).toBe('(98) 9')
+    expect(formatPhone('+55 (98) 98888-7777')).toBe('(98) 98888-7777')
+    expect(phoneDigits('+55 98 98888-7777')).toBe('98988887777')
+    expect(validPhone('98988887777')).toBe(true)
+    expect(validPhone('9832221111')).toBe(true)
+    expect(validPhone('988887777')).toBe(false)
+    expect(validPhone('08988887777')).toBe(false)
+  })
+})

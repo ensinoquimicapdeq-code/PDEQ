@@ -82,9 +82,9 @@ export default function AboutPage() {
           página Desempenho.
         </p>
         <p>
-          As Turmas pedem login com conta Google. Nelas ficam guardados o nome, o e-mail e a foto da conta, as
-          publicações, os comentários e as entregas de atividades. Só participantes da mesma turma veem o nome de cada
-          um; e-mails e notas, só os professores da turma. Ao apagar uma turma, o professor apaga também tudo o que foi
+          As Turmas pedem uma conta criada com e-mail e senha. Nelas ficam guardados o nome, o e-mail, o telefone e a
+          turma informados no cadastro, as publicações, os comentários e as entregas de atividades. Só participantes da
+          mesma turma veem o nome de cada um; e-mails, telefones e notas, só os professores da turma. Ao apagar uma turma, o professor apaga também tudo o que foi
           publicado e entregue nela.
         </p>
       </section>

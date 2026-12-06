@@ -34,6 +34,7 @@ await db.exec(`
 
 await db.exec(readFileSync(`${dir}/0001_turmas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0002_materiais_storage.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0003_cadastro_email.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -93,6 +94,37 @@ const rosterProf = (await as(U.prof, `select * from public.class_roster($1)`, [c
 ok(rosterProf.every((r) => r.email), 'professor vê e-mails')
 ok((await as(U.intruso, `select id from public.profiles`)).rows.length === 1, 'intruso só vê o próprio perfil')
 ok(Boolean(await fails(U.intruso, `select * from public.class_roster($1)`, [cls.id])), 'intruso não lista a turma')
+
+// --- cadastro com e-mail e senha ---
+async function anon(sql, params = []) {
+  return db.transaction(async (tx) => {
+    await tx.exec('set local role anon')
+    return tx.query(sql, params)
+  })
+}
+const opcoes = (await anon(`select * from public.signup_classes()`)).rows
+ok(opcoes.length === 1 && opcoes[0].id === cls.id && !('code' in opcoes[0]), 'visitante vê as turmas do cadastro, sem o código')
+const caio = '00000000-0000-0000-0000-000000000005'
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'caio@exemplo.com', $2)`, [
+  caio,
+  { full_name: '  Caio Pereira ', phone: '(98) 98888-7777', class_id: cls.id },
+])
+const perfilCaio = (await db.query(`select full_name, phone from public.profiles where id = $1`, [caio])).rows[0]
+ok(perfilCaio.full_name === 'Caio Pereira' && perfilCaio.phone === '98988887777', 'cadastro guarda nome e telefone (só dígitos)')
+ok((await as(caio, `select * from public.classes`)).rows.length === 1, 'cadastro com turma já entra nela')
+ok((await as(caio, `select role from public.class_members where user_id = $1`, [caio])).rows[0].role === 'student', 'quem se cadastra entra como estudante')
+const dani = '00000000-0000-0000-0000-000000000006'
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'dani@exemplo.com', $2)`, [
+  dani,
+  { full_name: 'Dani', phone: '123', class_id: 'nao-e-turma' },
+])
+ok((await db.query(`select phone from public.profiles where id = $1`, [dani])).rows[0].phone === null, 'telefone inválido não impede o cadastro')
+ok((await as(dani, `select * from public.classes`)).rows.length === 0, 'turma inválida é ignorada')
+const rosterTel = (await as(U.prof, `select * from public.class_roster($1)`, [cls.id])).rows
+ok(rosterTel.find((r) => r.user_id === caio)?.phone === '98988887777', 'professor vê o telefone')
+ok((await as(U.ana, `select * from public.class_roster($1)`, [cls.id])).rows.every((r) => r.phone === null), 'aluna não vê telefones')
+ok(Boolean(await fails(U.ana, `select phone from public.profiles`)), 'aluna não lê a coluna de telefone')
+await as(U.prof, `delete from public.class_members where user_id = $1`, [caio])
 
 // --- mural ---
 const aviso = (

@@ -367,6 +367,7 @@
 /* ---------- formulários ---------- */
 .field { display: grid; gap: 0.4rem; border: 0; padding: 0; margin: 0; min-width: 0; }
 .field > span,
+.field > .field-label,
 .field > legend { font-weight: 700; font-size: 0.95rem; display: flex; justify-content: space-between; gap: 1rem; }
 .field > legend { margin-bottom: 0.5rem; }
 .field input:not([type='range']):not([type='checkbox']),

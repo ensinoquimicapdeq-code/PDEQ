@@ -30,6 +30,8 @@ export interface RosterEntry {
   avatar_url: string | null
   /** Só vem preenchido para professores */
   email: string | null
+  /** Só dígitos; só vem preenchido para professores */
+  phone: string | null
   role: Role
   joined_at: string
 }

@@ -219,7 +219,7 @@ export function createDemoApi(me: () => string): ClassroomApi {
         .filter((m) => m.class_id === classId)
         .map((m) => {
           const u = DEMO_USERS.find((x) => x.id === m.user_id)!
-          return { user_id: u.id, full_name: u.full_name, avatar_url: null, email: teacher ? u.email : null, role: m.role, joined_at: m.joined_at }
+          return { user_id: u.id, full_name: u.full_name, avatar_url: null, email: teacher ? u.email : null, phone: teacher ? '98988887777' : null, role: m.role, joined_at: m.joined_at }
         })
         .sort((a, b) => (a.role === b.role ? a.full_name.localeCompare(b.full_name) : a.role === 'teacher' ? -1 : 1))
     },

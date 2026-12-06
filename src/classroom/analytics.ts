@@ -1,5 +1,6 @@
 /** Cálculos do painel do professor. Funções puras: recebem dados, devolvem números. */
 import type { Question } from '../content/types'
+import { formatPhone } from '../domain/format'
 import { percent } from '../domain/quiz'
 import type { Assignment, RosterEntry, Submission } from './types'
 
@@ -157,10 +158,11 @@ export function gradesCsv(assignments: Assignment[], rows: StudentSummary[]): st
     const s = v === null ? '' : String(v)
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
-  const head = ['Aluno', 'E-mail', ...assignments.map((a) => a.title), 'Média', 'Entregues', 'Atrasadas', 'Não entregues']
+  const head = ['Aluno', 'E-mail', 'Telefone', ...assignments.map((a) => a.title), 'Média', 'Entregues', 'Atrasadas', 'Não entregues']
   const lines = rows.map((r) => [
     r.student.full_name,
     r.student.email ?? '',
+    r.student.phone ? formatPhone(r.student.phone) : '',
     ...assignments.map((a) => r.scores[a.id]),
     r.average,
     r.delivered,

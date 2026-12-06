@@ -12,7 +12,7 @@ const assignment = (id: string, due: string | null, allowLate = true): Assignmen
   created_by: 'p', created_at: '2026-12-01T00:00:00Z',
 })
 const student = (id: string, name: string): RosterEntry => ({
-  user_id: id, full_name: name, avatar_url: null, email: `${id}@x.com`, role: 'student', joined_at: '2026-12-01T00:00:00Z',
+  user_id: id, full_name: name, avatar_url: null, email: `${id}@x.com`, phone: null, role: 'student', joined_at: '2026-12-01T00:00:00Z',
 })
 const submission = (aid: string, sid: string, chosen: number[], late = false): Submission => {
   const correct = qs.filter((q, i) => chosen[i] === q.answer).length
@@ -71,7 +71,7 @@ describe('painel do professor', () => {
     const csv = gradesCsv([past, future], summarizeStudents([past, future], subs, [ana], NOW))
     expect(csv.startsWith('﻿')).toBe(true)
     const [head, row] = csv.slice(1).split('\r\n')
-    expect(head).toBe('Aluno;E-mail;Atividade a1;Atividade a2;Média;Entregues;Atrasadas;Não entregues')
-    expect(row).toBe('Ana;ana@x.com;100;50;75;2;0;0')
+    expect(head).toBe('Aluno;E-mail;Telefone;Atividade a1;Atividade a2;Média;Entregues;Atrasadas;Não entregues')
+    expect(row).toBe('Ana;ana@x.com;;100;50;75;2;0;0')
   })
 })

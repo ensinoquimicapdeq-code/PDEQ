@@ -12,7 +12,7 @@ presenciais de Química dos cursos técnicos com:
 - **Simulações**: balanceador de equações, titulação ácido-base com indicadores, calculadora de massa molar e
   tabela periódica.
 - **Painel de desempenho** com domínio por tema, histórico de simulados e sugestões do que revisar.
-- **Turmas**, com login Google: mural com avisos, comentários e reações; atividades com prazo e correção automática;
+- **Turmas**, com cadastro por e-mail e senha: mural com avisos, comentários e reações; atividades com prazo e correção automática;
   materiais por tema; e o painel do professor com notas, acerto por tema, questões mais erradas e planilha CSV.
 - **Orientações para professores** sobre como usar a plataforma em sala.
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { formatPhone } from '../domain/format'
 import { useClass } from './ClassContext'
 import type { RosterEntry } from './types'
 import { Avatar, CopyButton, ErrorNote } from './ui'
@@ -22,7 +23,13 @@ function PersonRow({ p }: { p: RosterEntry }) {
           {p.user_id === me && <span className="muted"> (você)</span>}
           {isOwner && <span className="badge">Criou a turma</span>}
         </p>
-        {p.email && <p className="muted person-email">{p.email}</p>}
+        {(p.email || p.phone) && (
+          <p className="muted person-email">
+            {p.email}
+            {p.email && p.phone && ' · '}
+            {p.phone && <a href={`tel:+55${p.phone}`}>{formatPhone(p.phone)}</a>}
+          </p>
+        )}
       </div>
       {canManage && (
         <div className="person-actions">

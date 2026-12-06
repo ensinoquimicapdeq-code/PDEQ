@@ -1,4 +1,4 @@
-# Ligar as Turmas (Supabase + login Google)
+# Ligar as Turmas (Supabase + cadastro com e-mail e senha)
 
 As Turmas precisam de um banco de dados online para guardar contas, mural, atividades e materiais. O PDEQ usa o
 [Supabase](https://supabase.com), que tem plano gratuito suficiente para algumas turmas. Sem esta configuração, o site
@@ -23,31 +23,29 @@ Não use a chave `service_role` / `secret` no site. Ela ignora todas as regras.
    **Run**.
 3. Faça o mesmo com [`supabase/migrations/0002_materiais_storage.sql`](../supabase/migrations/0002_materiais_storage.sql).
    Ele cria o espaço de arquivos `materiais` (até 20 MB por arquivo).
+4. Faça o mesmo com [`supabase/migrations/0003_cadastro_email.sql`](../supabase/migrations/0003_cadastro_email.sql).
+   Ele guarda o telefone do cadastro e coloca o estudante na turma escolhida no formulário.
 
-Os dois arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
+Os três arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
 (`npm run test:db`).
 
-## 3. Criar o login Google
+## 3. Ligar o cadastro com e-mail e senha
 
-No [Google Cloud Console](https://console.cloud.google.com), com a conta do projeto:
+O login com e-mail e senha já vem no Supabase e não custa nada. Não é preciso Google Cloud.
 
-1. Crie um projeto (ex.: `PDEQ`).
-2. Abra **APIs e serviços → Tela de consentimento OAuth** (ou **Google Auth Platform**):
-   - Tipo de usuário: **Externo**.
-   - Nome do app: `PDEQ`, e-mail de suporte e e-mail do desenvolvedor: o do projeto.
-   - Permissões: só as básicas (`email`, `profile`, `openid`). Elas não exigem verificação do Google.
-   - Em **Público-alvo**, clique em **Publicar app** para que qualquer conta Google (inclusive as do IFMA) consiga
-     entrar. Enquanto estiver em "Teste", só os e-mails cadastrados como testadores entram.
-3. Abra **APIs e serviços → Credenciais → Criar credenciais → ID do cliente OAuth**:
-   - Tipo: **Aplicativo da Web**.
-   - **Origens JavaScript autorizadas**: `https://ensinoquimicapdeq-code.github.io`
-   - **URIs de redirecionamento autorizados**: `https://SEU-PROJETO.supabase.co/auth/v1/callback`
-     (troque pelo Project URL do passo 1).
-4. Copie o **ID do cliente** e a **Chave secreta do cliente**.
+1. Abra **Authentication → Sign In / Providers → Email** e confira que **Enable Email provider** está ligado.
+2. Na mesma tela, **desligue "Confirm email"** e salve.
+3. Em **Authentication → Policies** (ou **Password security**), coloque o tamanho mínimo da senha em **8**.
 
-De volta ao Supabase:
+Por que desligar a confirmação: o e-mail gratuito do Supabase só entrega mensagens para os membros da equipe do
+projeto e manda poucas por hora. Com a confirmação ligada, os estudantes não receberiam o link e não conseguiriam
+entrar. Se um dia o projeto tiver um serviço de e-mail próprio (Brevo, Resend e outros têm plano gratuito), configure
+em **Project Settings → Authentication → SMTP Settings** e ligue a confirmação de novo; o site já mostra o aviso
+"Falta confirmar o e-mail" nesse caso.
 
-5. **Authentication → Sign In / Providers → Google**: ative, cole o ID e a chave secreta e salve.
+**Senha esquecida:** sem serviço de e-mail, a troca é feita no painel, em **Authentication → Users**: abra o usuário,
+escolha **Delete user** e peça para a pessoa criar a conta de novo. Configurar um
+SMTP (acima) permite, no futuro, um botão "Esqueci a senha" no site.
 
 ## 4. Dizer ao Supabase para onde voltar depois do login
 
@@ -68,16 +66,20 @@ Em **Authentication → URL Configuration**:
    - `VITE_SUPABASE_ANON_KEY` = a chave anon / publishable
 3. Abra **Actions → Publicar no GitHub Pages → Run workflow** (ou faça qualquer push na `main`).
 
-Quando a publicação terminar, a página **Turmas** do site mostra o botão "Entrar com Google".
+Quando a publicação terminar, a página **Turmas** do site mostra as abas **Entrar** e **Criar conta**.
 
 **No computador** (opcional, para desenvolver): copie `.env.example` para `.env.local`, preencha as mesmas duas
 variáveis e rode `npm run dev`.
 
 ## Primeiro uso
 
-1. O professor entra em **Turmas**, faz login e clica em **Criar turma**.
+1. O professor abre **Turmas → Criar conta**, escolhe **Sou professor(a)** no campo Turma e, já dentro, clica em
+   **Criar turma**.
 2. O código da turma aparece no topo da página (e o convite pronto, na aba **Pessoas**). Passe para os estudantes.
-3. Os estudantes entram com a conta Google e usam **Entrar com código**.
+3. Os estudantes abrem **Criar conta** e escolhem a turma na lista (nome, e-mail, turma, telefone, senha e
+   confirmação). Quem não achar a turma escolhe **Minha turma não está na lista** e usa **Entrar com código** depois.
+   A lista mostra todas as turmas ativas: quem não deveria estar na turma pode ser removido na aba **Pessoas**, e
+   turmas encerradas devem ser arquivadas para sair da lista.
 4. Quem cria a turma pode tornar outros participantes professores (aba **Pessoas**), para dividir a turma com um
    colega ou monitor.
 

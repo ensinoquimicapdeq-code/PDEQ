@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { createDemoApi, DEMO_USERS } from '../classroom/demo-api'
 import { createSupabaseApi } from '../classroom/supabase-api'
 import type { ClassroomApi } from '../classroom/types'
+import { authMessage } from './auth-messages'
 import { demoMode, supabase } from './supabase'
 
 export interface CurrentUser {
@@ -12,12 +13,36 @@ export interface CurrentUser {
   avatarUrl: string | null
 }
 
+export interface SignUpData {
+  name: string
+  email: string
+  /** Só dígitos, com DDD */
+  phone: string
+  /** Turma escolhida; null para quem é professor */
+  classId: string | null
+  password: string
+}
+
+export interface SignupClass {
+  id: string
+  name: string
+  section: string
+}
+
+export interface SignUpResult {
+  /** true quando o Supabase pede confirmação por e-mail antes do primeiro acesso */
+  needsConfirmation: boolean
+}
+
 interface AuthState {
   /** null enquanto verifica a sessão */
   ready: boolean
   user: CurrentUser | null
   api: ClassroomApi | null
-  signIn(): Promise<void>
+  signIn(email: string, password: string): Promise<void>
+  signUp(data: SignUpData): Promise<SignUpResult>
+  /** Turmas ativas para o campo Turma do cadastro */
+  signupClasses(): Promise<SignupClass[]>
   signOut(): Promise<void>
   /** Só no modo de demonstração: troca entre professor e alunos fictícios */
   switchDemoUser?(id: string): void
@@ -28,6 +53,8 @@ const AuthContext = createContext<AuthState>({
   user: null,
   api: null,
   signIn: async () => {},
+  signUp: async () => ({ needsConfirmation: false }),
+  signupClasses: async () => [],
   signOut: async () => {},
 })
 
@@ -65,7 +92,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ready: true,
         user: demoUser && { id: demoUser.id, name: demoUser.full_name, email: demoUser.email, avatarUrl: null },
         api: demoUser ? createDemoApi(() => demoUser.id) : null,
-        signIn: async () => setDemoUserId(DEMO_USERS[0].id),
+        signIn: async (email) => {
+          const found = DEMO_USERS.find((u) => u.email === email.trim().toLowerCase())
+          if (!found) throw new Error('E-mail ou senha incorretos. Na demonstração, use helena@exemplo.edu.br.')
+          setDemoUserId(found.id)
+        },
+        signUp: async (data) => {
+          setDemoUserId(data.classId ? DEMO_USERS[1].id : DEMO_USERS[0].id)
+          return { needsConfirmation: false }
+        },
+        signupClasses: async () => [{ id: 'c-demo', name: 'Química 2º ano', section: 'Técnico em Química' }],
         signOut: async () => setDemoUserId(null),
         switchDemoUser: setDemoUserId,
       }
@@ -74,11 +110,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       user,
       api: user ? supabaseApi : null,
-      async signIn() {
+      async signIn(email, password) {
         if (!supabase) return
-        const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}turmas`
-        const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
-        if (error) throw new Error('Não foi possível abrir o login do Google. Tente de novo.')
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (error) throw new Error(authMessage(error.message))
+      },
+      async signUp({ name, email, phone, classId, password }) {
+        if (!supabase) return { needsConfirmation: false }
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: name.trim(), phone, class_id: classId ?? '' },
+            emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}turmas`,
+          },
+        })
+        if (error) throw new Error(authMessage(error.message))
+        // Com "Confirm email" ligado, um e-mail já cadastrado volta sem erro e sem identidades.
+        if (data.user && data.user.identities?.length === 0) throw new Error(authMessage('already registered'))
+        return { needsConfirmation: !data.session }
+      },
+      async signupClasses() {
+        if (!supabase) return []
+        const { data, error } = await supabase.rpc('signup_classes')
+        if (error) throw new Error('Não foi possível carregar as turmas. Recarregue a página.')
+        return (data ?? []) as SignupClass[]
       },
       async signOut() {
         await supabase?.auth.signOut()

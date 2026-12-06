@@ -90,8 +90,8 @@ export default function TeachersPage() {
       <section className="block">
         <h2 className="block-title">Acompanhamento da turma</h2>
         <p>
-          Em <Link to="/turmas">Turmas</Link>, entre com sua conta Google, crie a turma e passe o código aos
-          estudantes. Lá você tem:
+          Em <Link to="/turmas">Turmas</Link>, crie sua conta (no campo Turma, escolha “Sou professor(a)”), crie a turma
+          e avise os estudantes: ao criar a conta, eles escolhem a turma na lista, ou entram depois com o código. Lá você tem:
         </p>
         <ul className="plain-list">
           <li>
