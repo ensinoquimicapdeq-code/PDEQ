@@ -7,6 +7,8 @@ presenciais de Química dos cursos técnicos com:
   aplicação no curso técnico.
 - **Exercícios comentados**: a explicação aparece logo depois de cada resposta.
 - **Simulados** sorteados por área, com cronômetro opcional e correção ao final.
+- **Banco de questões** de vestibular: 932 questões de 69 instituições, com filtro por assunto, instituição, tipo
+  e situação (não resolvidas, acertei, errei), busca no enunciado e gabarito na hora.
 - **Simulações**: balanceador de equações, titulação ácido-base com indicadores, calculadora de massa molar e
   tabela periódica.
 - **Painel de desempenho** com domínio por tema, histórico de simulados e sugestões do que revisar.
@@ -60,6 +62,7 @@ Pull requests e outras branches rodam só a verificação (`.github/workflows/ci
 ```
 src/
   content/          Conteúdos: temas, aulas e questões (um arquivo por área)
+  bank/             Banco de questões de vestibular: dados, filtros, correção e histórico
   domain/           Regras sem interface, todas testadas
     chemistry/      Tabela periódica, fórmulas, balanceamento, pH, distribuição eletrônica
     quiz.ts         Embaralhamento e montagem de simulados
@@ -79,6 +82,17 @@ As telas das turmas falam com o servidor pela interface `ClassroomApi` (`src/cla
 implementações: Supabase (produção) e demonstração em memória. Quem protege os dados são as regras do banco
 (`supabase/migrations/`): cada consulta só devolve o que o usuário pode ver, e a nota é calculada no servidor, a
 partir de um gabarito que estudantes não conseguem ler.
+
+## Banco de questões
+
+As questões ficam em `src/bank/chapters/` (um arquivo por assunto, carregado só quando é preciso) e as figuras em
+`public/banco/`. O índice `src/bank/index.json` tem o suficiente para filtrar sem baixar os enunciados. Os filtros
+ficam no endereço da página, então um link como `/questoes?assunto=termoquimica&situacao=erradas` pode ser
+compartilhado. O histórico de respostas fica no navegador, como o resto do progresso.
+
+Os dados foram extraídos de uma coletânea em PDF; o passo a passo está em
+[scripts/banco/LEIA-ME.md](scripts/banco/LEIA-ME.md). Cada questão traz a instituição que a aplicou e a página da
+coletânea. O gabarito é o da coletânea.
 
 ## Incluir conteúdo
 

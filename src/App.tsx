@@ -10,6 +10,7 @@ const TopicPage = lazy(() => import('./pages/TopicPage'))
 const PracticePage = lazy(() => import('./pages/PracticePage'))
 const SimulationsPage = lazy(() => import('./pages/SimulationsPage'))
 const SimulationPage = lazy(() => import('./pages/SimulationPage'))
+const QuestionBankPage = lazy(() => import('./pages/QuestionBankPage'))
 const ExamPage = lazy(() => import('./pages/ExamPage'))
 const ExamResultPage = lazy(() => import('./pages/ExamResultPage'))
 const ProgressPage = lazy(() => import('./pages/ProgressPage'))
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="conteudos" element={<ContentsPage />} />
             <Route path="conteudos/:topicId" element={<TopicPage />} />
             <Route path="conteudos/:topicId/exercicios" element={<PracticePage />} />
+            <Route path="questoes" element={<QuestionBankPage />} />
             <Route path="simulacoes" element={<SimulationsPage />} />
             <Route path="simulacoes/:simId" element={<SimulationPage />} />
             <Route path="simulado" element={<ExamPage />} />

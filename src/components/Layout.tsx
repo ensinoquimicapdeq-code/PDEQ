@@ -3,14 +3,16 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { DemoBar } from '../classroom/ui'
 import { Icon, type IconName } from './Icon'
 
-const NAV: Array<{ to: string; label: string; icon: IconName; end?: boolean; mobile?: false }> = [
-  // No celular, o logotipo já leva à página inicial: a barra de baixo fica com cinco itens.
-  { to: '/', label: 'Início', icon: 'home', end: true, mobile: false },
+/** `wide`: só no menu do computador largo; no celular e no tablet a barra fica com cinco itens. */
+const NAV: Array<{ to: string; label: string; icon: IconName; end?: boolean; wide?: true }> = [
+  // O logotipo já leva à página inicial, e o desempenho ganha um atalho no cabeçalho.
+  { to: '/', label: 'Início', icon: 'home', end: true, wide: true },
   { to: '/conteudos', label: 'Conteúdos', icon: 'book' },
+  { to: '/questoes', label: 'Questões', icon: 'list' },
   { to: '/simulacoes', label: 'Simulações', icon: 'flask' },
   { to: '/simulado', label: 'Simulado', icon: 'clipboard' },
   { to: '/turmas', label: 'Turmas', icon: 'users' },
-  { to: '/desempenho', label: 'Desempenho', icon: 'chart' },
+  { to: '/desempenho', label: 'Desempenho', icon: 'chart', wide: true },
 ]
 
 function ScrollToTop() {
@@ -48,11 +50,14 @@ export function Layout() {
           <Logo />
           <nav aria-label="Principal" className="top-nav">
             {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className="top-nav-link">
+              <NavLink key={item.to} to={item.to} end={item.end} className="top-nav-link" data-wide={item.wide}>
                 {item.label}
               </NavLink>
             ))}
           </nav>
+          <NavLink to="/desempenho" className="header-shortcut" aria-label="Meu desempenho">
+            <Icon name="chart" />
+          </NavLink>
         </div>
       </header>
 
@@ -72,6 +77,7 @@ export function Layout() {
             </p>
           </div>
           <nav aria-label="Rodapé" className="footer-links">
+            <Link to="/questoes">Banco de questões</Link>
             <Link to="/turmas">Turmas</Link>
             <Link to="/professores">Para professores</Link>
             <Link to="/sobre">Sobre o projeto</Link>
@@ -81,7 +87,7 @@ export function Layout() {
       </footer>
 
       <nav aria-label="Principal" className="tab-bar no-print">
-        {NAV.filter((item) => item.mobile !== false).map((item) => (
+        {NAV.filter((item) => !item.wide).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className="tab-bar-link">
             <Icon name={item.icon} />
             <span>{item.label}</span>

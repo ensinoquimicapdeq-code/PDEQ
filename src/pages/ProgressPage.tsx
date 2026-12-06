@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BankProgress } from '../bank/BankProgress'
+import { clearAttempts, useAttempts } from '../bank/store'
 import { Icon } from '../components/Icon'
 import { ButtonLink, EmptyState, Meter, PageHeader } from '../components/ui'
 import { AREAS, QUESTION_BY_ID, QUESTIONS, TOPICS, questionsOf } from '../content'
@@ -11,6 +13,7 @@ import { formatDuration } from '../domain/format'
 export default function ProgressPage() {
   const [progress, update] = useProgress()
   const [confirmReset, setConfirmReset] = useState(false)
+  const bank = useAttempts()
   const records = Object.values(progress.answers)
   const attempts = records.reduce((s, r) => s + r.attempts, 0)
   const hits = records.reduce((s, r) => s + r.correct, 0)
@@ -18,18 +21,24 @@ export default function ProgressPage() {
   const studied = Object.keys(progress.studied).length
   const suggestions = suggestTopics(progress, TOPICS, questionsOf, 3)
 
-  if (records.length === 0 && progress.exams.length === 0 && studied === 0) {
+  if (records.length === 0 && progress.exams.length === 0 && studied === 0 && Object.keys(bank).length === 0) {
     return (
       <div className="page">
         <PageHeader eyebrow="Desempenho" title="Seu desempenho aparece aqui" />
         <EmptyState title="Ainda não há respostas registradas.">
-          <p>Resolva os exercícios de um tema ou faça um simulado. Cada resposta entra no seu histórico.</p>
+          <p>
+            Resolva os exercícios de um tema, faça um simulado ou responda questões do banco. Cada resposta entra no seu
+            histórico.
+          </p>
           <div className="practice-actions">
             <ButtonLink to="/conteudos" icon="arrowRight">
               Escolher um tema
             </ButtonLink>
             <ButtonLink to="/simulado" variant="ghost">
               Fazer um simulado
+            </ButtonLink>
+            <ButtonLink to="/questoes" variant="ghost">
+              Abrir o banco de questões
             </ButtonLink>
           </div>
         </EmptyState>
@@ -160,6 +169,8 @@ export default function ProgressPage() {
         )}
       </section>
 
+      <BankProgress attempts={bank} />
+
       <section className="block no-print" aria-labelledby="data-title">
         <h2 id="data-title" className="block-title">
           Seus dados
@@ -177,12 +188,13 @@ export default function ProgressPage() {
             </button>
           ) : (
             <span className="confirm-inline" role="alert">
-              Apagar todas as respostas e simulados deste aparelho?
+              Apagar todas as respostas, simulados e questões do banco deste aparelho?
               <button
                 type="button"
                 className="btn btn-danger"
                 onClick={() => {
                   update(() => emptyProgress())
+                  clearAttempts()
                   setConfirmReset(false)
                 }}
               >

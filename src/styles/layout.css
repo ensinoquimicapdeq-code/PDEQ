@@ -84,6 +84,31 @@
   background: var(--cobalt);
 }
 
+/* Atalho para o desempenho quando o menu não tem espaço para ele. */
+.header-shortcut {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+.header-shortcut:hover { color: var(--ink); background: rgb(20 33 61 / 0.05); }
+.header-shortcut.active { color: var(--cobalt); }
+
+@media (max-width: 1080px) {
+  .logo-sub { display: none; }
+}
+
+@media (max-width: 920px) {
+  .top-nav { margin-left: auto; }
+  .top-nav-link[data-wide] { display: none; }
+  .top-nav-link { padding-inline: 0.6rem; }
+  .top-nav-link.active::after { left: 0.6rem; right: 0.6rem; }
+  .header-shortcut { display: grid; }
+  .site-header-inner { gap: 0.75rem; }
+}
+
 /* ---------- conteúdo ---------- */
 .site-main {
   width: var(--page);

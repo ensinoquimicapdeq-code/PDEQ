@@ -100,6 +100,19 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="bank-strip" aria-labelledby="bank-title">
+        <div>
+          <p className="eyebrow">Banco de questões</p>
+          <h2 id="bank-title">Mais de 900 questões de vestibular</h2>
+          <p>
+            Separadas por assunto e por instituição. Filtre o que quer treinar, responda e confira o gabarito na hora.
+          </p>
+        </div>
+        <ButtonLink to="/questoes" icon="arrowRight">
+          Abrir o banco
+        </ButtonLink>
+      </section>
+
       <section className="exam-strip" aria-labelledby="exam-title">
         <div>
           <h2 id="exam-title">Simulado com correção na hora</h2>

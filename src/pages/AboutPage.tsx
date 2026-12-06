@@ -66,9 +66,18 @@ export default function AboutPage() {
       </section>
 
       <section className="block">
+        <h2 className="block-title">Banco de questões</h2>
+        <p>
+          As questões de vestibular vêm de uma coletânea de Química organizada por assunto. Cada questão mostra a
+          instituição que a aplicou e a página da coletânea, e o gabarito é o da própria coletânea. Questões em que o
+          gabarito não combinava com o enunciado ficaram de fora. Encontrou um erro? Avise o professor da turma.
+        </p>
+      </section>
+
+      <section className="block">
         <h2 className="block-title">Privacidade</h2>
         <p>
-          Conteúdos, exercícios, simulados e simulações não pedem cadastro e não enviam respostas para nenhum servidor.
+          Conteúdos, exercícios, banco de questões, simulados e simulações não pedem cadastro e não enviam respostas para nenhum servidor.
           Esse progresso fica guardado apenas no navegador do aparelho usado, e pode ser apagado a qualquer momento na
           página Desempenho.
         </p>

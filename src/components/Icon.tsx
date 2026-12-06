@@ -27,6 +27,11 @@ const PATHS = {
   send: 'M4 12 20 4l-4 16-4-7zM12 13l8-9',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   key: 'M14 10a4 4 0 1 0-3.4 4L8 16.5V19h2.5v-2h2v-2.2l1.3-1.3A4 4 0 0 0 14 10zM15.5 8.5h.01',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 1.5-2M4 12l1 1 1.5-2M4 18l1 1 1.5-2',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  eye: 'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 } as const
 
 export type IconName = keyof typeof PATHS
