@@ -1,0 +1,66 @@
+/*
+ * Tokens do PDEQ.
+ * Fundo: papel milimetrado de caderno de laboratório.
+ * Cores das áreas: faixas do indicador universal de pH.
+ * Tipos: Big Shoulders Display (etiqueta de reagente), Atkinson Hyperlegible (leitura),
+ * IBM Plex Mono (números e fórmulas).
+ */
+:root {
+  --paper: #edf1f3;
+  --paper-grid: rgb(36 67 201 / 0.055);
+  --paper-grid-strong: rgb(36 67 201 / 0.09);
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --ink: #14213d;
+  --ink-soft: #4a5675;
+  --ink-faint: #7d879e;
+  --line: #d3dae2;
+  --line-strong: #b5c0cd;
+
+  --cobalt: #2443c9;
+  --cobalt-deep: #18309a;
+  --cobalt-wash: #e4e9fb;
+  --amber: #d98a0b;
+  --amber-ink: #8f5700;
+  --amber-wash: #fbf0dc;
+  --green: #17845a;
+  --green-ink: #0f6141;
+  --green-wash: #dcf1e7;
+  --violet: #6e44c9;
+  --violet-ink: #52309f;
+  --violet-wash: #ece5fa;
+  --acid: #c9363e;
+  --acid-wash: #fbe3e4;
+
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+  --step-3: clamp(2rem, 1.5rem + 2.2vw, 3rem);
+  --step-4: clamp(2.75rem, 1.8rem + 4.4vw, 5.25rem);
+
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow: 0 1px 0 rgb(20 33 61 / 0.06), 0 6px 18px -10px rgb(20 33 61 / 0.25);
+  --page: min(1180px, 100% - 2.5rem);
+  --header-h: 64px;
+  --tabbar-h: 0px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --page: calc(100% - 2rem);
+    --header-h: 56px;
+    --tabbar-h: 64px;
+  }
+}
+
+[data-area='geral'] { --area: var(--cobalt); --area-ink: var(--cobalt-deep); --area-wash: var(--cobalt-wash); }
+[data-area='fisico-quimica'] { --area: var(--amber); --area-ink: var(--amber-ink); --area-wash: var(--amber-wash); }
+[data-area='organica'] { --area: var(--green); --area-ink: var(--green-ink); --area-wash: var(--green-wash); }
+[data-area='laboratorio'] { --area: var(--violet); --area-ink: var(--violet-ink); --area-wash: var(--violet-wash); }

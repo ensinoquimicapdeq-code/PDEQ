@@ -1,0 +1,108 @@
+import { Link } from 'react-router-dom'
+import { PageHeader } from '../components/ui'
+
+const STRATEGIES = [
+  {
+    name: 'Sala de aula invertida',
+    when: 'Antes de um conteúdo novo',
+    steps: [
+      'Indique o tema da próxima aula e peça que a turma leia a aula na plataforma em casa.',
+      'Peça os exercícios do tema como tarefa: o domínio de cada estudante aparece em Desempenho.',
+      'Comece a aula pelas questões com mais erros e use o tempo de sala para resolver problemas.',
+    ],
+  },
+  {
+    name: 'Rotação por estações',
+    when: 'Aulas de revisão ou laboratório de informática',
+    steps: [
+      'Divida a turma em grupos e monte três estações: simulação, exercícios e resolução no quadro com você.',
+      'Na estação de simulação, proponha um desafio concreto: "encontre o volume de NaOH em que o pH passa de 7".',
+      'Troque os grupos a cada 15 ou 20 minutos.',
+    ],
+  },
+  {
+    name: 'Aprendizagem baseada em problemas',
+    when: 'Para conectar a Química ao curso técnico',
+    steps: [
+      'Parta de uma situação do eixo do curso: preparar uma solução de limpeza, dosar um reagente, controlar o pH de um efluente.',
+      'Os estudantes usam a calculadora de massa molar e o balanceador para planejar e conferir as contas.',
+      'Feche discutindo as escolhas e os erros mais comuns.',
+    ],
+  },
+  {
+    name: 'Simulado diagnóstico',
+    when: 'No início e no fim de uma unidade',
+    steps: [
+      'Peça um simulado de 10 questões da área no começo da unidade.',
+      'Peça o resultado impresso ou em PDF (botão "Imprimir resultado").',
+      'Repita no fim da unidade e compare os acertos por tema.',
+    ],
+  },
+]
+
+export default function TeachersPage() {
+  return (
+    <div className="page prose-page">
+      <PageHeader
+        eyebrow="Para professores"
+        title="Como usar a plataforma nas aulas"
+        lead="A plataforma complementa as aulas presenciais. Abaixo, quatro formas de integrar os recursos ao planejamento das disciplinas técnicas de Química."
+      />
+
+      <section className="block">
+        <h2 className="block-title">O que a turma encontra</h2>
+        <ul className="plain-list">
+          <li>
+            <strong>Aulas curtas por tema</strong>, com exemplos resolvidos e a aplicação no curso técnico.
+          </li>
+          <li>
+            <strong>Exercícios comentados</strong>: cada resposta mostra a explicação na hora.
+          </li>
+          <li>
+            <strong>Simulados</strong> sorteados por área, com cronômetro opcional e correção ao final.
+          </li>
+          <li>
+            <strong>Simulações</strong>: balanceamento, titulação com indicadores, massa molar e tabela periódica.
+          </li>
+          <li>
+            <strong>Painel de desempenho</strong> com o domínio por tema e sugestões do que revisar.
+          </li>
+        </ul>
+      </section>
+
+      <section className="block">
+        <h2 className="block-title">Estratégias</h2>
+        <div className="strategy-grid">
+          {STRATEGIES.map((s) => (
+            <article key={s.name} className="strategy">
+              <p className="mono strategy-when">{s.when}</p>
+              <h3>{s.name}</h3>
+              <ol>
+                {s.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="block">
+        <h2 className="block-title">Acompanhamento da turma</h2>
+        <p>
+          Nesta versão, o progresso fica salvo no aparelho de cada estudante, sem cadastro. Para acompanhar a turma,
+          peça o relatório impresso ou em PDF da página <Link to="/desempenho">Desempenho</Link>, ou o resultado de um
+          simulado. Um painel do professor, com dados de toda a turma, está previsto para uma próxima etapa do projeto.
+        </p>
+      </section>
+
+      <section className="block">
+        <h2 className="block-title">Sugerir conteúdo ou questão</h2>
+        <p>
+          Os temas e as questões ficam em arquivos de texto no repositório do projeto. O guia CONTRIBUINDO.md explica
+          como incluir uma questão nova, com alternativas e explicação, e como anexar uma videoaula a um tema.
+        </p>
+      </section>
+    </div>
+  )
+}

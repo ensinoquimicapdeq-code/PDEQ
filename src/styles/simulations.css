@@ -1,0 +1,176 @@
+.sim {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+
+.sim-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem; }
+.sim-form + .field-help { margin-top: -0.6rem; }
+.big-input { font-size: 1.15rem; }
+.sim-output { display: grid; gap: 1rem; min-height: 4rem; }
+.sim-error {
+  padding: 0.8rem 1rem;
+  border-left: 5px solid var(--acid);
+  background: var(--acid-wash);
+  border-radius: var(--radius);
+  color: var(--acid);
+  font-weight: 700;
+}
+
+/* ---- balanceador ---- */
+.eq-result {
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius);
+  background: var(--green-wash);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.4rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.eq-coef { color: var(--cobalt); margin-right: 0.12em; }
+.eq-op,
+.eq-arrow { color: var(--ink-faint); font-weight: 700; }
+.eq-arrow { color: var(--ink); }
+
+/* ---- massa molar ---- */
+.mm-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.mm-formula { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 1.5rem + 2vw, 3rem); line-height: 1; }
+.mm-total .mono { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.8rem); color: var(--cobalt); }
+.mm-convert {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+.mm-convert .field { max-width: 240px; }
+.mm-line { overflow-wrap: anywhere; }
+
+/* ---- titulação ---- */
+.titration { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+.titration-stage { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 1rem; align-items: center; }
+.titration-art { width: 100%; height: auto; }
+.drop { animation: drip 900ms ease-in infinite; }
+@keyframes drip {
+  0% { transform: translateY(-10px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+.readout-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); }
+.readout-value { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.5rem, 2.5rem + 4vw, 5.5rem); line-height: 0.95; }
+.readout-state { font-weight: 700; margin-bottom: 0.75rem; }
+.readout-small { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.6; }
+
+.sim-controls { display: grid; gap: 1.1rem; }
+.button-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+.curve { grid-column: 1 / -1; margin: 0; }
+.curve svg { width: 100%; max-height: 380px; }
+.curve-label { font-family: var(--font-mono); font-size: 10px; fill: var(--ink-soft); }
+.curve figcaption { font-size: var(--step--1); color: var(--ink-soft); margin-top: 0.5rem; max-width: 70ch; }
+
+/* ---- tabela periódica ---- */
+[data-cat='metal-alcalino'] { --cat: #f7c6c0; }
+[data-cat='metal-alcalino-terroso'] { --cat: #f8dcb0; }
+[data-cat='metal-de-transicao'] { --cat: #f1eab0; }
+[data-cat='outro-metal'] { --cat: #d3dbe6; }
+[data-cat='semimetal'] { --cat: #c4e5cf; }
+[data-cat='nao-metal'] { --cat: #bfe3ef; }
+[data-cat='halogenio'] { --cat: #c7d4f7; }
+[data-cat='gas-nobre'] { --cat: #dccbf3; }
+[data-cat='lantanideo'] { --cat: #f5cfe6; }
+[data-cat='actinideo'] { --cat: #e8c4d6; }
+
+.legend-chip .swatch { background: var(--cat); }
+.legend-chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); }
+
+.ptable-tools { display: grid; gap: 1rem; }
+.ptable-search { max-width: 360px; }
+.ptable-layout { display: grid; gap: 1.25rem; }
+
+.element-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.element-tile-big {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 140px;
+  aspect-ratio: 1;
+  background: var(--cat);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.element-symbol { font-family: var(--font-display); font-weight: 800; font-size: 4rem; line-height: 1; }
+.element-info h2 { font-size: var(--step-3); text-transform: uppercase; }
+.element-info > p { color: var(--ink-soft); font-weight: 700; margin: 0.2rem 0 0.75rem; }
+.element-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem 1.25rem; margin: 0 0 0.75rem; }
+.element-facts dt { font-size: 0.75rem; color: var(--ink-faint); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.element-facts dd { margin: 0; }
+.element-config { display: grid; gap: 0.2rem; overflow-wrap: anywhere; }
+.mono-label { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+
+.ptable-scroll { overflow-x: auto; padding-bottom: 0.5rem; -webkit-overflow-scrolling: touch; }
+.ptable {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(40px, 1fr));
+  grid-template-rows: repeat(7, auto) 12px repeat(2, auto);
+  gap: 3px;
+  min-width: 760px;
+}
+.ptile {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 1px solid rgb(20 33 61 / 0.35);
+  border-radius: 3px;
+  background: var(--cat);
+  color: var(--ink);
+  transition: opacity 160ms, transform 120ms var(--ease);
+}
+.ptile:hover { transform: scale(1.12); z-index: 1; border-color: var(--ink); }
+.ptile.is-dim { opacity: 0.18; }
+.ptile.is-selected { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 2; }
+.ptile-z { font-family: var(--font-mono); font-size: 0.58rem; line-height: 1; }
+.ptile-s { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; line-height: 1.05; }
+.ptile-gap {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  color: var(--ink-faint);
+  border: 1px dashed var(--line-strong);
+  border-radius: 3px;
+}
+
+@media (max-width: 900px) {
+  .titration { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding: 0 1rem 0.4rem;
+    scrollbar-width: thin;
+  }
+  .legend-chip { flex: none; }
+  .sim-form { grid-template-columns: minmax(0, 1fr); }
+  .titration-stage { grid-template-columns: 120px 1fr; }
+  .field-pair { grid-template-columns: minmax(0, 1fr); }
+  .element-card { grid-template-columns: minmax(0, 1fr); }
+  .element-tile-big { width: 110px; }
+  .element-symbol { font-size: 3rem; }
+}
