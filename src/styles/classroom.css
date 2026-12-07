@@ -205,6 +205,15 @@
 .field-invalid input,
 .field-invalid select { border-color: var(--acid); }
 .field select:disabled { color: var(--ink-soft); }
+.account-form { max-width: 480px; }
+.ok-note {
+  padding: 0.6rem 0.85rem;
+  border-left: 4px solid var(--green);
+  background: var(--green-wash);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
 .signin-done { display: grid; gap: 0.9rem; padding: 1rem; border: 2px dashed var(--line-strong); border-radius: var(--radius); }
 .signin-done-title { font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); text-transform: uppercase; line-height: 1; }
 .signin-privacy { font-size: 0.85rem; color: var(--ink-soft); border-top: 1px dashed var(--line-strong); padding-top: 0.9rem; }

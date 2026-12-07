@@ -43,6 +43,8 @@ interface AuthState {
   signUp(data: SignUpData): Promise<SignUpResult>
   /** Turmas ativas para o campo Turma do cadastro */
   signupClasses(): Promise<SignupClass[]>
+  /** Troca a senha de quem está logado */
+  changePassword(password: string): Promise<void>
   signOut(): Promise<void>
   /** Só no modo de demonstração: troca entre professor e alunos fictícios */
   switchDemoUser?(id: string): void
@@ -55,6 +57,7 @@ const AuthContext = createContext<AuthState>({
   signIn: async () => {},
   signUp: async () => ({ needsConfirmation: false }),
   signupClasses: async () => [],
+  changePassword: async () => {},
   signOut: async () => {},
 })
 
@@ -102,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { needsConfirmation: false }
         },
         signupClasses: async () => [{ id: 'c-demo', name: 'Química 2º ano', section: 'Técnico em Química' }],
+        changePassword: async () => {},
         signOut: async () => setDemoUserId(null),
         switchDemoUser: setDemoUserId,
       }
@@ -129,6 +133,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Com "Confirm email" ligado, um e-mail já cadastrado volta sem erro e sem identidades.
         if (data.user && data.user.identities?.length === 0) throw new Error(authMessage('already registered'))
         return { needsConfirmation: !data.session }
+      },
+      async changePassword(password) {
+        if (!supabase) return
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) throw new Error(authMessage(error.message))
       },
       async signupClasses() {
         if (!supabase) return []

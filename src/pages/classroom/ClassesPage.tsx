@@ -39,6 +39,9 @@ function MyClasses() {
           <button type="button" className="btn btn-ghost" aria-expanded={panel === 'create'} onClick={() => setPanel(panel === 'create' ? null : 'create')}>
             <Icon name="plus" size={18} /> Criar turma
           </button>
+          <Link to="/conta" className="btn-text">
+            <Icon name="key" size={16} /> Trocar senha
+          </Link>
           <button type="button" className="btn-text" onClick={() => void signOut()}>
             <Icon name="logout" size={16} /> Sair da conta
           </button>

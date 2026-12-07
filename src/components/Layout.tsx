@@ -135,6 +135,7 @@ export function Layout() {
             <Link to="/professores">Para professores</Link>
             <Link to="/sobre">Sobre o projeto</Link>
             <Link to="/desempenho">Meu desempenho</Link>
+            <Link to="/conta">Minha conta</Link>
           </nav>
         </div>
       </footer>
