@@ -26,7 +26,12 @@ export interface ExamRecord {
   at: string
   areas: AreaId[]
   durationSec: number
+  /** Ids do PDEQ (`es-01`) e do banco de vestibular (`assunto:número`) */
   items: ExamItem[]
+  /** De onde vieram as questões (simulados antigos: só do PDEQ) */
+  source?: 'banco' | 'pdeq' | 'ambos'
+  /** Placar calculado na entrega, para listar sem carregar o banco */
+  result?: { correct: number; total: number }
 }
 
 export interface Progress {

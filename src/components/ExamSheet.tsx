@@ -1,34 +1,99 @@
-import { useEffect, useState } from 'react'
-import { AREAS, TOPIC_BY_ID, type AreaId } from '../content'
-import { displayedOptions, type PreparedQuestion } from '../domain/quiz'
+import { useEffect, useRef, useState } from 'react'
+import { Blocks, Rich } from '../bank/Blocks'
+import { AREAS, type AreaId } from '../content'
+import { correctDisplayed, optionTotal, SOURCE_LABEL, type ExamItemQ, type ExamSource } from '../domain/exam'
+import { displayedOptions } from '../domain/quiz'
 import { useAuth } from '../services/auth'
+import { printWithImages } from '../services/print'
 import { Icon } from './Icon'
 import { PrintBrand, Watermark } from './PrintBrand'
 
 const LETTERS = 'ABCDE'
 
 interface Props {
-  items: PreparedQuestion[]
+  items: ExamItemQ[]
   areas: AreaId[]
+  source: ExamSource
   minutes: number
   onReshuffle(): void
   onBack(): void
+}
+
+function SheetQuestion({ item, n }: { item: ExamItemQ; n: number }) {
+  const meta = (
+    <p className="paper-question-meta">
+      Questão {n} · {item.groupTitle}
+      {item.kind === 'banco' && <> · {item.q.src}</>}
+    </p>
+  )
+  if (item.kind === 'pdeq') {
+    return (
+      <li className="paper-question">
+        {meta}
+        <p className="paper-prompt">{item.prepared.question.prompt}</p>
+        <ol className="paper-options">
+          {displayedOptions(item.prepared).map((text, k) => (
+            <li key={k}>
+              <span className="paper-letter">{LETTERS[k]}</span>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+      </li>
+    )
+  }
+  const q = item.q
+  return (
+    <li className="paper-question paper-question-bank">
+      {meta}
+      {q.ctx && (
+        <div className="paper-context">
+          <Blocks blocks={q.ctx} />
+        </div>
+      )}
+      <div className="paper-stem">
+        <Blocks blocks={q.stem} />
+      </div>
+      {q.opts ? (
+        <ol className="paper-options">
+          {q.opts.map((text, k) => (
+            <li key={k}>
+              <span className="paper-letter">{LETTERS[k]}</span>
+              <span>
+                <Rich text={text} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="paper-note">Alternativas de A a {LETTERS[optionTotal(item) - 1]} na figura acima.</p>
+      )}
+    </li>
+  )
 }
 
 /**
  * Simulado em folha: prévia na tela e versão para imprimir ou salvar em PDF,
  * com a logo no cabeçalho e a marca d'água do PDEQ em todas as páginas.
  */
-export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props) {
+export function ExamSheet({ items, areas, source, minutes, onReshuffle, onBack }: Props) {
   const { user } = useAuth()
   const [withKey, setWithKey] = useState(true)
   const [withName, setWithName] = useState(true)
+  const [preparing, setPreparing] = useState(false)
+  const paper = useRef<HTMLElement>(null)
   // A folha substitui a montagem na mesma rota: começa a leitura pelo topo.
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [items])
   const areaNames = AREAS.filter((a) => areas.includes(a.id)).map((a) => a.name)
-  const most = Math.max(...items.map((p) => p.question.options.length))
+  const most = Math.max(...items.map(optionTotal))
+
+  const print = async () => {
+    setPreparing(true)
+    await printWithImages(paper.current)
+    setPreparing(false)
+  }
 
   return (
     <div className="page exam-print">
@@ -44,7 +109,7 @@ export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props)
         <div className="print-options">
           <label className="check">
             <input type="checkbox" checked={withKey} onChange={(e) => setWithKey(e.target.checked)} />
-            Gabarito comentado na última página
+            Gabarito na última página
           </label>
           {user && (
             <label className="check">
@@ -54,8 +119,8 @@ export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props)
           )}
         </div>
         <div className="print-actions">
-          <button type="button" className="btn btn-primary" onClick={() => window.print()}>
-            <Icon name="print" size={18} /> Imprimir ou salvar PDF
+          <button type="button" className="btn btn-primary" disabled={preparing} onClick={() => void print()}>
+            <Icon name="print" size={18} /> {preparing ? 'Preparando as figuras…' : 'Imprimir ou salvar PDF'}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onReshuffle}>
             <Icon name="refresh" size={18} /> Sortear outras questões
@@ -66,14 +131,14 @@ export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props)
         </div>
       </div>
 
-      <article className="paper" aria-label="Prévia da folha impressa">
+      <article className="paper" aria-label="Prévia da folha impressa" ref={paper}>
         <Watermark />
         <PrintBrand
           title="Simulado de Química"
           student={withName ? user?.name : null}
           details={
             <>
-              {items.length} questões · {areaNames.join(', ')} · tempo sugerido: {minutes} min
+              {items.length} questões · {SOURCE_LABEL[source]} · {areaNames.join(', ')} · tempo sugerido: {minutes} min
             </>
           }
         />
@@ -84,21 +149,8 @@ export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props)
         </p>
 
         <ol className="paper-questions">
-          {items.map((p, i) => (
-            <li key={p.question.id} className="paper-question">
-              <p className="paper-question-meta">
-                Questão {i + 1} · {TOPIC_BY_ID.get(p.question.topic)?.title}
-              </p>
-              <p className="paper-prompt">{p.question.prompt}</p>
-              <ol className="paper-options">
-                {displayedOptions(p).map((text, k) => (
-                  <li key={k}>
-                    <span className="paper-letter">{LETTERS[k]}</span>
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ol>
-            </li>
+          {items.map((item, i) => (
+            <SheetQuestion key={item.id} item={item} n={i + 1} />
           ))}
         </ol>
 
@@ -107,11 +159,11 @@ export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props)
             Folha de respostas
           </h2>
           <ol className="paper-answer-grid">
-            {items.map((p, i) => (
-              <li key={p.question.id}>
+            {items.map((item, i) => (
+              <li key={item.id}>
                 <span className="paper-answer-n">{i + 1}</span>
                 {Array.from({ length: most }, (_, k) => (
-                  <span key={k} className="paper-bubble" data-off={k >= p.question.options.length || undefined}>
+                  <span key={k} className="paper-bubble" data-off={k >= optionTotal(item) || undefined}>
                     {LETTERS[k]}
                   </span>
                 ))}
@@ -123,15 +175,15 @@ export function ExamSheet({ items, areas, minutes, onReshuffle, onBack }: Props)
         {withKey && (
           <section className="paper-key" aria-labelledby="gabarito">
             <h2 id="gabarito" className="paper-section-title">
-              Gabarito comentado
+              Gabarito
             </h2>
             <ol className="paper-key-list">
-              {items.map((p, i) => (
-                <li key={p.question.id}>
+              {items.map((item, i) => (
+                <li key={item.id}>
                   <strong>
-                    {i + 1}. {LETTERS[p.order.indexOf(p.question.answer)]}
+                    {i + 1}. {LETTERS[correctDisplayed(item)]}
                   </strong>{' '}
-                  {p.question.explanation}
+                  {item.kind === 'pdeq' ? item.prepared.question.explanation : <span className="muted">{item.q.src}</span>}
                 </li>
               ))}
             </ol>

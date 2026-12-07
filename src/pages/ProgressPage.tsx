@@ -148,7 +148,10 @@ export default function ProgressPage() {
               </thead>
               <tbody>
                 {progress.exams.map((e) => {
-                  const s = scoreExam(e, QUESTION_BY_ID)
+                  // Simulados novos guardam o placar; os antigos (só PDEQ) são corrigidos aqui.
+                  const s = e.result
+                    ? { ...e.result, score: Math.round((100 * e.result.correct) / Math.max(e.result.total, 1)) }
+                    : scoreExam(e, QUESTION_BY_ID)
                   return (
                     <tr key={e.id}>
                       <td className="mono">{new Date(e.at).toLocaleDateString('pt-BR')}</td>

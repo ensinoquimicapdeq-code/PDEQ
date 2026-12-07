@@ -124,6 +124,22 @@
   font-weight: 700;
 }
 
+.paper-context,
+.paper-stem { display: grid; gap: 0.45rem; margin-bottom: 0.55rem; line-height: 1.45; }
+.paper-context {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--line-strong);
+  font-size: 0.92rem;
+}
+.paper-stem p { font-weight: 400; }
+.paper-stem .bq-quote { font-weight: 400; font-style: italic; }
+.paper .bq-fig-zoom { display: none; }
+.paper .bq-fig img { mix-blend-mode: normal; }
+.paper-note { font-size: 0.85rem; font-style: italic; color: var(--ink-soft); }
+
+/* Contador nos botões de fonte do simulado */
+.chip-count { margin-left: 0.35rem; font-size: 0.78em; opacity: 0.75; }
+
 .paper-section-title {
   font-size: 1.35rem;
   text-transform: uppercase;
@@ -210,6 +226,11 @@
   .print-brand-fields { grid-template-columns: 2fr 1fr 1fr; }
   .print-brand-fields .print-field-wide { grid-column: auto; }
   .paper-questions { gap: 1.1rem; font-size: 10.5pt; }
+  .paper-context { font-size: 9.5pt; }
+  /* Figuras: nunca mais largas que a folha, e sem quebrar no meio */
+  .bq-fig, .bq-fig img { break-inside: avoid; }
+  .bq-fig img { max-width: 100% !important; }
+  .bq-fig-zoom { display: none !important; }
   /* Folha de respostas e gabarito começam em página nova, para destacar e entregar. */
   .paper-answers,
   .paper-key { break-before: page; margin-top: 0; }

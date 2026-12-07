@@ -1,19 +1,27 @@
 import { Link, useParams } from 'react-router-dom'
+import { BankChoiceCard } from '../bank/BankChoiceCard'
+import { CHAPTER_BY_ID, type Loaded } from '../bank/catalog'
+import type { ChoiceQuestion } from '../bank/types'
+import { useChapters } from '../bank/useLoaded'
+import { Loading } from '../classroom/ui'
 import { Icon } from '../components/Icon'
 import { PrintBrand, Watermark } from '../components/PrintBrand'
 import { QuestionCard } from '../components/QuestionCard'
 import { ButtonLink, EmptyState, Meter, PageHeader } from '../components/ui'
-import { QUESTION_BY_ID, TOPIC_BY_ID } from '../content'
-import { scoreExam } from '../domain/progress'
+import { QUESTION_BY_ID, TOPIC_BY_ID, type AreaId } from '../content'
+import { BANK_GROUP, isBankId, scoreMixed, type Gradable } from '../domain/exam'
 import { formatDuration } from '../domain/format'
+import type { ExamRecord } from '../domain/progress'
 import { percent } from '../domain/quiz'
 import { useAuth } from '../services/auth'
+import { printWithImages } from '../services/print'
 import { useProgress } from '../services/progress-store'
+
+const chapterOf = (id: string) => id.split(':')[0]
 
 export default function ExamResultPage() {
   const { examId } = useParams()
   const [progress] = useProgress()
-  const { user } = useAuth()
   const exam = progress.exams.find((e) => e.id === examId)
 
   if (!exam) {
@@ -26,10 +34,67 @@ export default function ExamResultPage() {
       </div>
     )
   }
+  return <ExamResult exam={exam} />
+}
 
-  const s = scoreExam(exam, QUESTION_BY_ID)
+/** As questões de vestibular vêm do banco, carregado só com os assuntos da prova. */
+function ExamResult({ exam }: { exam: ExamRecord }) {
+  const chapters = [...new Set(exam.items.filter((i) => isBankId(i.questionId)).map((i) => chapterOf(i.questionId)))]
+  const loaded = useChapters(chapters)
+  if (loaded.status === 'carregando') {
+    return (
+      <div className="page">
+        <Loading label="Carregando a correção…" />
+      </div>
+    )
+  }
+  if (loaded.status === 'erro') {
+    return (
+      <div className="page">
+        <EmptyState title="Não foi possível carregar a correção.">
+          <p>Verifique a internet e recarregue a página.</p>
+        </EmptyState>
+      </div>
+    )
+  }
+  return <ResultView exam={exam} bank={loaded.data} />
+}
+
+interface Group {
+  title: string
+  area: AreaId
+  to: string
+}
+
+function groupInfo(key: string): Group | undefined {
+  if (key.startsWith(BANK_GROUP)) {
+    const c = CHAPTER_BY_ID[key.slice(BANK_GROUP.length)]
+    return c && { title: c.title, area: c.area, to: `/questoes?assunto=${c.id}` }
+  }
+  const t = TOPIC_BY_ID.get(key)
+  return t && { title: t.title, area: t.area, to: `/conteudos/${t.id}` }
+}
+
+function ResultView({ exam, bank }: { exam: ExamRecord; bank: Loaded }) {
+  const { user } = useAuth()
+  const choice = (id: string) => {
+    const q = bank.get(id)
+    return q?.kind === 'multipla' ? (q as ChoiceQuestion) : undefined
+  }
+  const find = (id: string): Gradable | undefined => {
+    if (isBankId(id)) {
+      const q = choice(id)
+      return q && { answer: q.ans, group: BANK_GROUP + chapterOf(id) }
+    }
+    const q = QUESTION_BY_ID.get(id)
+    return q && { answer: q.answer, group: q.topic }
+  }
+
+  const s = scoreMixed(exam, find)
   const date = new Date(exam.at).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })
-  const topics = Object.entries(s.byTopic).sort((a, b) => percent(a[1].correct, a[1].total) - percent(b[1].correct, b[1].total))
+  const groups = Object.entries(s.byGroup).sort(
+    (a, b) => percent(a[1].correct, a[1].total) - percent(b[1].correct, b[1].total),
+  )
 
   return (
     <div className="page exam-result">
@@ -70,17 +135,17 @@ export default function ExamResultPage() {
 
       <section className="block" aria-labelledby="by-topic">
         <h2 id="by-topic" className="block-title">
-          Acertos por tema
+          Acertos por assunto
         </h2>
         <ul className="topic-bars">
-          {topics.map(([topicId, t]) => {
-            const topic = TOPIC_BY_ID.get(topicId)
-            if (!topic) return null
+          {groups.map(([key, t]) => {
+            const g = groupInfo(key)
+            if (!g) return null
             const value = percent(t.correct, t.total)
             return (
-              <li key={topicId} data-area={topic.area}>
-                <Link to={`/conteudos/${topicId}`}>{topic.title}</Link>
-                <Meter value={value} label={`Acertos em ${topic.title}`} />
+              <li key={key} data-area={g.area}>
+                <Link to={g.to}>{g.title}</Link>
+                <Meter value={value} label={`Acertos em ${g.title}`} />
                 <span className="mono">
                   {t.correct}/{t.total}
                 </span>
@@ -92,10 +157,24 @@ export default function ExamResultPage() {
 
       <section className="block" aria-labelledby="review">
         <h2 id="review" className="block-title">
-          Correção comentada
+          Correção
         </h2>
         <div className="review-list">
           {exam.items.map((item, i) => {
+            if (isBankId(item.questionId)) {
+              const q = choice(item.questionId)
+              if (!q) return null
+              const title = CHAPTER_BY_ID[chapterOf(item.questionId)]?.title ?? ''
+              return (
+                <BankChoiceCard
+                  key={item.questionId}
+                  q={q}
+                  heading={`Questão ${i + 1} · ${title}`}
+                  chosen={item.chosen}
+                  revealed
+                />
+              )
+            }
             const q = QUESTION_BY_ID.get(item.questionId)
             if (!q) return null
             return (
@@ -115,7 +194,7 @@ export default function ExamResultPage() {
         <ButtonLink to="/simulado" icon="play">
           Fazer outro simulado
         </ButtonLink>
-        <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
+        <button type="button" className="btn btn-ghost" onClick={() => void printWithImages()}>
           <Icon name="print" size={18} /> Imprimir resultado
         </button>
       </div>

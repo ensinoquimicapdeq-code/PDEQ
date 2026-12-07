@@ -1,29 +1,79 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { BankChoiceCard } from '../bank/BankChoiceCard'
+import { CHAPTERS, CHAPTER_BY_ID, INDEX, loadChapters } from '../bank/catalog'
+import { recordAttempt } from '../bank/store'
+import type { ChoiceQuestion } from '../bank/types'
 import { ExamSheet } from '../components/ExamSheet'
 import { Icon } from '../components/Icon'
 import { QuestionCard } from '../components/QuestionCard'
 import { PageHeader } from '../components/ui'
 import { AREAS, QUESTIONS, QUESTION_BY_ID, TOPICS, type AreaId } from '../content'
+import {
+  buildMixedExam,
+  correctDisplayed,
+  examMinutes,
+  MINUTES,
+  SOURCE_LABEL,
+  toOriginal,
+  type BankEntry,
+  type ExamItemQ,
+  type ExamSource,
+} from '../domain/exam'
 import { addExam, type ExamRecord } from '../domain/progress'
-import { buildExam, type PreparedQuestion } from '../domain/quiz'
 import { nowISO, useProgress } from '../services/progress-store'
 
-const SIZES = [10, 20, 30]
-const MINUTES_PER_QUESTION = 2
+const SIZES = [10, 20, 30, 45]
+
+interface Setup {
+  areas: AreaId[]
+  count: number
+  source: ExamSource
+}
 
 interface Running {
-  items: PreparedQuestion[]
+  items: ExamItemQ[]
+  /** Alternativa marcada, na ordem exibida */
   answers: Array<number | null>
   startedAt: number
-  areas: AreaId[]
+  setup: Setup
   deadline: number | null
 }
 
+/** Questões de múltipla escolha do banco nas áreas escolhidas (carrega os assuntos sob demanda). */
+async function bankEntries(areas: AreaId[]): Promise<BankEntry[]> {
+  const chapters = CHAPTERS.filter((c) => areas.includes(c.area))
+  const loaded = await loadChapters(chapters.map((c) => c.id))
+  const out: BankEntry[] = []
+  for (const [id, q] of loaded) {
+    if (q.kind !== 'multipla') continue
+    out.push({ id, chapter: CHAPTER_BY_ID[id.split(':')[0]], q: q as ChoiceQuestion })
+  }
+  return out
+}
+
+async function draw(setup: Setup): Promise<ExamItemQ[]> {
+  const bank = setup.source === 'pdeq' ? [] : await bankEntries(setup.areas)
+  return buildMixedExam(setup, TOPICS, QUESTIONS, bank)
+}
+
+/** Quantas questões existem para a escolha (sem carregar o banco: o índice basta). */
+function available(areas: AreaId[], source: ExamSource) {
+  let n = 0
+  if (source !== 'banco') {
+    const topicIds = new Set(TOPICS.filter((t) => areas.includes(t.area)).map((t) => t.id))
+    n += QUESTIONS.filter((q) => topicIds.has(q.topic)).length
+  }
+  if (source !== 'pdeq') {
+    const chapterIds = new Set(CHAPTERS.filter((c) => areas.includes(c.area)).map((c) => c.id))
+    n += INDEX.filter((r) => r.kind === 'm' && chapterIds.has(r.chapter)).length
+  }
+  return n
+}
+
 interface Printing {
-  items: PreparedQuestion[]
-  areas: AreaId[]
-  count: number
+  items: ExamItemQ[]
+  setup: Setup
 }
 
 export default function ExamPage() {
@@ -34,56 +84,61 @@ export default function ExamPage() {
     return (
       <ExamSheet
         items={printing.items}
-        areas={printing.areas}
-        minutes={printing.items.length * MINUTES_PER_QUESTION}
-        onReshuffle={() =>
-          setPrinting({
-            ...printing,
-            items: buildExam({ areas: printing.areas, count: printing.count }, TOPICS, QUESTIONS),
-          })
-        }
+        areas={printing.setup.areas}
+        source={printing.setup.source}
+        minutes={examMinutes(printing.items)}
+        onReshuffle={() => draw(printing.setup).then((items) => setPrinting({ ...printing, items }))}
         onBack={() => setPrinting(null)}
       />
     )
   }
   return (
     <ExamSetup
-      onStart={setRunning}
-      onPrint={(areas, count) => setPrinting({ areas, count, items: buildExam({ areas, count }, TOPICS, QUESTIONS) })}
+      onStart={(setup, items, timed) => {
+        const now = Date.now()
+        setRunning({
+          items,
+          setup,
+          answers: items.map(() => null),
+          startedAt: now,
+          deadline: timed ? now + examMinutes(items) * 60_000 : null,
+        })
+      }}
+      onPrint={(setup, items) => setPrinting({ setup, items })}
     />
   )
-}
-
-function available(areas: AreaId[]) {
-  const topicIds = new Set(TOPICS.filter((t) => areas.includes(t.area)).map((t) => t.id))
-  return QUESTIONS.filter((q) => topicIds.has(q.topic)).length
 }
 
 function ExamSetup({
   onStart,
   onPrint,
 }: {
-  onStart: (r: Running) => void
-  onPrint: (areas: AreaId[], count: number) => void
+  onStart: (setup: Setup, items: ExamItemQ[], timed: boolean) => void
+  onPrint: (setup: Setup, items: ExamItemQ[]) => void
 }) {
+  const [source, setSource] = useState<ExamSource>('banco')
   const [areas, setAreas] = useState<AreaId[]>(AREAS.map((a) => a.id))
   const [size, setSize] = useState(10)
   const [timed, setTimed] = useState(true)
-  const max = available(areas)
+  const [busy, setBusy] = useState<'start' | 'print' | null>(null)
+  const [failed, setFailed] = useState(false)
+  const max = available(areas, source)
   const count = Math.min(size, max)
+  const perQuestion = source === 'pdeq' ? MINUTES.pdeq : source === 'banco' ? MINUTES.banco : null
 
   const toggle = (id: AreaId) => setAreas((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
 
-  const start = () => {
-    const items = buildExam({ areas, count }, TOPICS, QUESTIONS)
-    const now = Date.now()
-    onStart({
-      items,
-      answers: items.map(() => null),
-      startedAt: now,
-      areas,
-      deadline: timed ? now + items.length * MINUTES_PER_QUESTION * 60_000 : null,
-    })
+  const go = (mode: 'start' | 'print') => {
+    const setup = { areas, count, source }
+    setBusy(mode)
+    setFailed(false)
+    draw(setup).then(
+      (items) => (mode === 'start' ? onStart(setup, items, timed) : onPrint(setup, items)),
+      () => {
+        setBusy(null)
+        setFailed(true)
+      },
+    )
   }
 
   return (
@@ -91,9 +146,27 @@ function ExamSetup({
       <PageHeader
         eyebrow="Simulado"
         title="Monte sua prova"
-        lead="As questões são sorteadas entre os temas das áreas escolhidas. A correção aparece só no fim, como numa prova de verdade."
+        lead="Questões sorteadas entre os assuntos das áreas escolhidas. A correção aparece só no fim, como numa prova de verdade."
       />
       <div className="setup">
+        <fieldset className="setup-group">
+          <legend>Questões</legend>
+          <div className="filter">
+            {(['banco', 'pdeq', 'ambos'] as const).map((s) => (
+              <button key={s} type="button" className="chip" aria-pressed={source === s} onClick={() => setSource(s)}>
+                {SOURCE_LABEL[s]} <span className="chip-count mono">{available(areas, s)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="setup-note">
+            {source === 'banco'
+              ? 'Questões de vestibulares e do ENEM, com o gabarito oficial da coletânea.'
+              : source === 'pdeq'
+                ? 'Questões do PDEQ, com resolução comentada na correção.'
+                : 'Mistura as duas fontes, em rodízio entre os assuntos.'}
+          </p>
+        </fieldset>
+
         <fieldset className="setup-group">
           <legend>Áreas</legend>
           <div className="filter">
@@ -123,7 +196,7 @@ function ExamSetup({
           </div>
           {areas.length > 0 && max < size && (
             <p className="setup-note">
-              Essas áreas têm {max} questões. O simulado terá {max}.
+              Há {max} questões para essa escolha. O simulado terá {max}.
             </p>
           )}
         </fieldset>
@@ -133,26 +206,38 @@ function ExamSetup({
           <label className="switch">
             <input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
             <span>
-              Cronometrar ({count * MINUTES_PER_QUESTION} minutos, {MINUTES_PER_QUESTION} por questão)
+              {perQuestion
+                ? `Cronometrar (${count * perQuestion} minutos, ${perQuestion} por questão)`
+                : 'Cronometrar (2 minutos por questão do PDEQ e 3 por questão de vestibular)'}
             </span>
           </label>
         </fieldset>
 
         <div className="setup-go">
           <div className="setup-buttons">
-            <button type="button" className="btn btn-primary" disabled={areas.length === 0} onClick={start}>
-              <Icon name="play" size={18} /> Começar simulado com {count} questões
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={areas.length === 0 || count === 0 || busy !== null}
+              onClick={() => go('start')}
+            >
+              <Icon name="play" size={18} /> {busy === 'start' ? 'Sorteando questões…' : `Começar simulado com ${count} questões`}
             </button>
             <button
               type="button"
               className="btn btn-ghost"
-              disabled={areas.length === 0}
-              onClick={() => onPrint(areas, count)}
+              disabled={areas.length === 0 || count === 0 || busy !== null}
+              onClick={() => go('print')}
             >
-              <Icon name="print" size={18} /> Gerar prova para imprimir
+              <Icon name="print" size={18} /> {busy === 'print' ? 'Montando a folha…' : 'Gerar prova para imprimir'}
             </button>
           </div>
           {areas.length === 0 && <p className="setup-note">Escolha ao menos uma área.</p>}
+          {failed && (
+            <p className="setup-note" role="alert">
+              Não foi possível carregar as questões. Verifique a internet e tente de novo.
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -171,20 +256,29 @@ function ExamRun({ state, setState }: { state: Running; setState: (r: Running | 
   const [now, setNow] = useState(() => Date.now())
   const [confirming, setConfirming] = useState(false)
   const { items, answers } = state
+  const current = items[index]
   const blanks = answers.filter((a) => a === null).length
   const remaining = state.deadline ? state.deadline - now : null
 
   const finish = () => {
+    let correct = 0
     const record: ExamRecord = {
       id: `s${Date.now().toString(36)}`,
       at: nowISO(),
-      areas: state.areas,
+      areas: state.setup.areas,
+      source: state.setup.source,
       durationSec: Math.round((Date.now() - state.startedAt) / 1000),
-      items: items.map((p, i) => ({
-        questionId: p.question.id,
-        chosen: answers[i] === null ? null : p.order[answers[i]!],
-      })),
+      items: items.map((item, i) => {
+        const shown = answers[i]
+        if (shown !== null && shown === correctDisplayed(item)) correct++
+        return { questionId: item.id, chosen: shown === null ? null : toOriginal(item, shown) }
+      }),
     }
+    record.result = { correct, total: items.length }
+    // As de vestibular também contam no histórico do banco de questões.
+    items.forEach((item, i) => {
+      if (item.kind === 'banco' && answers[i] !== null) recordAttempt(item.id, answers[i] === item.q.ans)
+    })
     update((p) => addExam(p, record, QUESTION_BY_ID, record.at))
     setState(null)
     navigate(`/simulado/${record.id}`)
@@ -232,7 +326,7 @@ function ExamRun({ state, setState }: { state: Running; setState: (r: Running | 
       <nav className="exam-map" aria-label="Ir para a questão">
         {items.map((p, i) => (
           <button
-            key={p.question.id}
+            key={p.id}
             type="button"
             className={`exam-map-item mono ${answers[i] !== null ? 'is-done' : ''}`}
             aria-current={i === index ? 'step' : undefined}
@@ -244,13 +338,25 @@ function ExamRun({ state, setState }: { state: Running; setState: (r: Running | 
         ))}
       </nav>
 
-      <QuestionCard
-        key={items[index].question.id}
-        prepared={items[index]}
-        chosen={answers[index]}
-        revealed={false}
-        onChoose={choose}
-      />
+      {current.kind === 'pdeq' ? (
+        <QuestionCard
+          key={current.id}
+          prepared={current.prepared}
+          chosen={answers[index]}
+          revealed={false}
+          onChoose={choose}
+          heading={current.groupTitle}
+        />
+      ) : (
+        <BankChoiceCard
+          key={current.id}
+          q={current.q}
+          heading={current.groupTitle}
+          chosen={answers[index]}
+          revealed={false}
+          onChoose={choose}
+        />
+      )}
 
       <div className="action-bar">
         <button type="button" className="btn btn-ghost" disabled={index === 0} onClick={() => setIndex(index - 1)}>
