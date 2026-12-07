@@ -5,6 +5,7 @@ import { useAuth } from '../services/auth'
 import { signInPath } from '../services/return-path'
 import { classroomEnabled } from '../services/supabase'
 import { Icon, type IconName } from './Icon'
+import { LogoMark } from './LogoMark'
 
 /**
  * Menu de quem entrou na conta. `wide`: só no menu do computador largo; no celular
@@ -38,8 +39,8 @@ function ScrollToTop() {
 export function Logo() {
   return (
     <Link to="/" className="logo" aria-label="PDEQ, página inicial">
-      <span className="logo-tile" aria-hidden="true">
-        <span className="logo-z">Q</span>
+      <span className="logo-mark">
+        <LogoMark size={46} />
       </span>
       <span className="logo-text">
         <span className="logo-name">PDEQ</span>

@@ -7,8 +7,6 @@
  */
 :root {
   --paper: #edf1f3;
-  --paper-grid: rgb(36 67 201 / 0.055);
-  --paper-grid-strong: rgb(36 67 201 / 0.09);
   --surface: #ffffff;
   --surface-2: #f6f8fa;
   --ink: #14213d;

@@ -28,29 +28,15 @@
 }
 .logo:hover { color: var(--ink); }
 
-.logo-tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid var(--ink);
-  border-radius: 4px;
-  background: var(--surface);
-  box-shadow: 3px 3px 0 var(--cobalt);
-}
-.logo-z {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.55rem;
-  line-height: 1;
-}
+.logo-mark { display: grid; flex: none; transition: transform 0.2s ease; }
+.logo:hover .logo-mark { transform: rotate(-8deg); }
+@media (prefers-reduced-motion: reduce) { .logo:hover .logo-mark { transform: none; } }
 
 .logo-text { display: grid; line-height: 1.05; }
 .logo-name {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.45rem;
+  font-size: 1.6rem;
   letter-spacing: 0.06em;
 }
 .logo-sub {

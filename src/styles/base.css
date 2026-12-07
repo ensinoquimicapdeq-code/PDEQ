@@ -16,13 +16,10 @@ body {
   font-family: var(--font-body);
   font-size: var(--step-0);
   line-height: 1.6;
+  /* Fundo liso e calmo: só um leve clarão no topo, sem textura que canse a vista. */
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--paper-grid-strong) 1px, transparent 1px),
-    linear-gradient(90deg, var(--paper-grid-strong) 1px, transparent 1px),
-    linear-gradient(var(--paper-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
-  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+  background-image: radial-gradient(120% 60rem at 50% -10rem, #f7f9fb 0%, var(--paper) 70%);
+  background-repeat: no-repeat;
 }
 
 h1, h2, h3, h4 {
