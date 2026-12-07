@@ -234,96 +234,161 @@
 .code-input { font-size: 1.4rem !important; letter-spacing: 0.12em; }
 .form-title { font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); text-transform: uppercase; line-height: 1; }
 
+.classes-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-bottom: clamp(1.5rem, 4vw, 2.25rem);
+}
+.classes-top .eyebrow { margin-bottom: 0.35rem; }
+.classes-title { font-size: var(--step-4); line-height: 0.92; text-transform: uppercase; }
+.classes-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* Capa da turma: cor fixa por turma e um anel aromático em traço branco */
 .class-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 1.25rem;
 }
 .class-card {
   position: relative;
   display: grid;
-  gap: 0.35rem;
-  align-content: start;
-  min-height: 190px;
-  padding: 1.3rem 1.3rem 1.1rem;
+  grid-template-rows: auto 1fr auto;
+  min-height: 250px;
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  color: var(--ink);
-  text-decoration: none;
   overflow: hidden;
-  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  transition: box-shadow 0.18s var(--ease), transform 0.18s var(--ease);
 }
-/* Faixa de indicador no topo, como nas etiquetas dos temas */
-.class-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 8px;
-  background: linear-gradient(90deg, var(--cobalt) 0 25%, var(--amber) 25% 50%, var(--green) 50% 75%, var(--violet) 75%);
+.class-card:hover, .class-card:focus-within { box-shadow: 0 6px 18px rgb(20 33 61 / 0.14); transform: translateY(-2px); }
+.class-card-banner, .class-banner {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 200' fill='none' stroke='%23fff' stroke-opacity='.4' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M60 10h60l30 52-30 52H60L30 62z'/%3E%3Ccircle cx='90' cy='62' r='30'/%3E%3Cpath d='M150 62h40l20 35M120 114l20 40h40'/%3E%3C/svg%3E") no-repeat right -36px center / auto 120%,
+    var(--class-color, var(--cobalt));
+  background-blend-mode: normal;
+  color: #fff;
 }
-.class-card:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--ink); }
-.class-card-role { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); margin-top: 0.3rem; }
-.class-card-name { font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); line-height: 1.05; text-transform: uppercase; }
-.class-card-section { color: var(--ink-soft); }
-.class-card-go { margin-top: auto; padding-top: 1rem; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; color: var(--cobalt); }
+.class-card-banner {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  min-height: 104px;
+  padding: 1rem 1.1rem 1.1rem;
+}
+.class-card-banner::before, .class-banner::before { content: none; }
+.class-card-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-2);
+  line-height: 1.02;
+  text-transform: uppercase;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+.class-card-link { color: inherit; text-decoration: none; }
+.class-card-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* O cartão inteiro abre a turma; os atalhos do rodapé ficam por cima */
+.class-card-link::after { content: ''; position: absolute; inset: 0; z-index: 0; }
+.class-card-link:focus-visible { outline: none; }
+.class-card:has(.class-card-link:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.class-card-section { font-size: 0.92rem; opacity: 0.92; max-width: 85%; }
+.class-card-body {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+.class-card-code .mono { margin-left: 0.3rem; font-weight: 600; color: var(--ink); letter-spacing: 0.06em; }
+.class-card-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.class-card-shortcut {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--ink-soft);
+}
+.class-card-shortcut:hover, .class-card-shortcut:focus-visible { background: var(--surface-2); color: var(--class-color, var(--cobalt)); }
 
 .archived-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
 
 /* ---------- cabeçalho da turma ---------- */
-.class-header { margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
-.class-header-main {
+.class-header { margin-bottom: clamp(1.25rem, 3vw, 2rem); }
+.class-header .back-link { margin-bottom: 0.9rem; }
+.class-banner {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 1.5rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  gap: 1.25rem;
+  min-height: clamp(150px, 22vw, 220px);
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border-radius: var(--radius-lg);
+  background-size: auto 170%, auto;
+  background-position: right -40px center, 0 0;
+  margin-bottom: 1rem;
 }
-.class-header .eyebrow { margin-bottom: 0.5rem; }
+.class-banner-text { display: grid; gap: 0.35rem; max-width: 46rem; }
 .class-title { font-size: var(--step-4); line-height: 0.92; text-transform: uppercase; overflow-wrap: anywhere; }
+.class-banner-section { font-size: 1.05rem; font-weight: 600; }
+.class-banner-desc { opacity: 0.9; }
+.class-banner .tag { justify-self: start; }
 .class-code {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
   align-items: center;
-  gap: 0.2rem 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border: 2px solid var(--ink);
+  gap: 0.75rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.9rem;
+  background: rgb(255 255 255 / 0.96);
+  color: var(--ink);
   border-radius: var(--radius);
 }
-.class-code-label { grid-column: 1 / -1; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); }
-.class-code-value { font-size: 1.6rem; font-weight: 600; letter-spacing: 0.1em; }
+.class-code-label { font-size: 0.8rem; color: var(--ink-soft); }
+.class-code-value { font-size: 1.3rem; font-weight: 600; letter-spacing: 0.08em; }
 
 .class-tabs {
   display: flex;
   gap: 0.25rem;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1.5px solid var(--line-strong);
   overflow-x: auto;
   scrollbar-width: none;
 }
 .class-tabs::-webkit-scrollbar { display: none; }
 .class-tab {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  min-height: 48px;
+  min-height: 50px;
   padding: 0.5rem 1rem;
-  border: 2px solid transparent;
-  border-bottom: 0;
+  border: 0;
   border-radius: var(--radius) var(--radius) 0 0;
   background: none;
   font-weight: 700;
   color: var(--ink-soft);
-  margin-bottom: -2px;
 }
-.class-tab:hover { color: var(--ink); background: rgb(255 255 255 / 0.6); }
-.class-tab[aria-current='page'] {
-  background: var(--paper);
-  color: var(--ink);
-  border-color: var(--ink);
-  border-bottom: 2px solid var(--paper);
+.class-tab:hover { color: var(--ink); background: var(--surface-2); }
+.class-tab[aria-current='page'] { color: var(--class-color, var(--cobalt)); }
+.class-tab[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0.6rem -1.5px;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: currentColor;
 }
 .tab-count {
   display: inline-grid;
@@ -350,7 +415,6 @@
   align-items: start;
 }
 .feed-side { position: sticky; top: calc(var(--header-h) + 1rem); display: grid; gap: 1rem; }
-.feed-desc { color: var(--ink-soft); }
 .feed-main { display: grid; gap: 1.1rem; max-width: 760px; }
 .due-list { list-style: none; padding: 0; margin: 0 0 0.5rem; display: grid; gap: 0.7rem; }
 .due-list li { display: grid; gap: 0.1rem; font-size: 0.95rem; line-height: 1.3; }
@@ -360,18 +424,19 @@
 .composer-collapsed {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.9rem;
   width: 100%;
-  min-height: 64px;
-  padding: 0.9rem 1.2rem;
+  min-height: 68px;
+  padding: 0.8rem 1.1rem;
   background: var(--surface);
-  border: 2px dashed var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgb(20 33 61 / 0.08);
   color: var(--ink-soft);
   text-align: left;
   font-size: 1rem;
 }
-.composer-collapsed:hover { border-color: var(--cobalt); color: var(--ink); }
+.composer-collapsed:hover { color: var(--class-color, var(--cobalt)); box-shadow: 0 3px 10px rgb(20 33 61 / 0.12); }
 .composer-closed { padding: 0.9rem 1.1rem; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-lg); }
 
 .composer {
@@ -743,7 +808,9 @@
 }
 
 @media (max-width: 760px) {
-  .class-code { width: 100%; grid-template-columns: 1fr auto; }
+  .class-banner { background-size: auto 90%, auto; background-position: right -64px top -18px, 0 0; }
+  .class-code { width: 100%; }
+  .class-code-value { margin-right: auto; }
   .class-tab { padding-inline: 0.75rem; }
   .assignment-row { flex-wrap: wrap; gap: 0.4rem 0.9rem; }
   .assignment-due { order: 3; flex-basis: 100%; }

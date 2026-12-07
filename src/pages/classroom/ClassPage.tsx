@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../../components/Icon'
 import { AssignmentsTab } from '../../classroom/Assignments'
@@ -8,6 +8,7 @@ import { FeedTab } from '../../classroom/Feed'
 import { MaterialsTab } from '../../classroom/Materials'
 import { PeopleTab } from '../../classroom/People'
 import { CopyButton } from '../../classroom/ui'
+import { classColor } from '../../classroom/theme'
 import { ClassShell } from './ClassShell'
 
 type TabId = 'mural' | 'atividades' | 'materiais' | 'pessoas' | 'painel'
@@ -44,20 +45,21 @@ function ClassView() {
       ).length
 
   return (
-    <div className="page class-page">
+    <div className="page class-page" style={{ '--class-color': classColor(cls.id) } as CSSProperties}>
       <header className="class-header">
         <Link to="/turmas" className="back-link">
-          <Icon name="arrowLeft" size={16} /> Suas turmas
+          <Icon name="arrowLeft" size={16} /> Turmas
         </Link>
-        <div className="class-header-main">
-          <div>
-            <p className="eyebrow">{cls.section || (isTeacher ? 'Você é professor' : 'Turma')}</p>
+        <div className="class-banner">
+          <div className="class-banner-text">
             <h1 className="class-title">{cls.name}</h1>
+            {cls.section && <p className="class-banner-section">{cls.section}</p>}
+            {cls.description && <p className="class-banner-desc">{cls.description}</p>}
             {cls.archived && <p className="tag">Arquivada</p>}
           </div>
           {isTeacher && (
             <div className="class-code">
-              <span className="mono class-code-label">Código da turma</span>
+              <span className="class-code-label">Código</span>
               <span className="mono class-code-value">{cls.code}</span>
               <CopyButton text={cls.code} label="Copiar" />
             </div>

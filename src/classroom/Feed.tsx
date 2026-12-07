@@ -103,7 +103,8 @@ export function PostLinks({ links, attachments }: { links: LinkItem[]; attachmen
 /* ------------------------------------------------------------------ */
 
 export function PostComposer({ forceKind }: { forceKind?: PostKind }) {
-  const { api, cls, isTeacher, reloadFeed } = useClass()
+  const { api, cls, isTeacher, reloadFeed, roster, me } = useClass()
+  const self = roster.find((r) => r.user_id === me)
   const [open, setOpen] = useState(Boolean(forceKind))
   const [kind, setKind] = useState<PostKind>(forceKind ?? 'aviso')
   const [title, setTitle] = useState('')
@@ -117,7 +118,7 @@ export function PostComposer({ forceKind }: { forceKind?: PostKind }) {
   const { busy, error, run, setError } = useAction()
 
   if (!isTeacher && !cls.students_can_post) {
-    return <p className="composer-closed muted">O professor fechou o mural para publicações dos estudantes. Você ainda pode comentar e reagir.</p>
+    return <p className="composer-closed muted">Mural fechado para publicações. Você ainda pode comentar e reagir.</p>
   }
 
   const reset = () => {
@@ -174,8 +175,8 @@ export function PostComposer({ forceKind }: { forceKind?: PostKind }) {
   if (!open) {
     return (
       <button type="button" className="composer-collapsed" onClick={() => setOpen(true)}>
-        <Icon name="megaphone" size={20} />
-        {isTeacher ? 'Escreva um aviso para a turma ou publique um material' : 'Compartilhe algo ou tire uma dúvida com a turma'}
+        {self ? <Avatar name={self.full_name} url={self.avatar_url} /> : <Icon name="megaphone" size={20} />}
+        {isTeacher ? 'Escreva um aviso para a turma' : 'Compartilhe algo ou tire uma dúvida'}
       </button>
     )
   }
@@ -575,11 +576,10 @@ export function FeedTab() {
   return (
     <div className="feed-layout">
       <aside className="feed-side">
-        {cls.description && <p className="feed-desc">{cls.description}</p>}
         <div className="side-card">
-          <p className="mono side-label">{isTeacher ? 'Atividades recentes' : 'Para entregar'}</p>
+          <p className="mono side-label">{isTeacher ? 'Atividades recentes' : 'Próximas entregas'}</p>
           {(isTeacher ? assignments.slice(0, 4) : upcoming).length === 0 ? (
-            <p className="side-note">{isTeacher ? 'Nenhuma atividade criada ainda.' : 'Nada pendente. Bom trabalho!'}</p>
+            <p className="side-note">{isTeacher ? 'Nenhuma atividade criada ainda.' : 'Nada pendente.'}</p>
           ) : (
             <ul className="due-list">
               {(isTeacher ? assignments.slice(0, 4) : upcoming).map((a) => (

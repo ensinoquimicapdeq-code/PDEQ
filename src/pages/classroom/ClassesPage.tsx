@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Icon } from '../../components/Icon'
+import { Icon, type IconName } from '../../components/Icon'
 import { PageHeader } from '../../components/ui'
 import { ErrorNote, Loading } from '../../classroom/ui'
 import { useAction, useLoad } from '../../classroom/hooks'
+import { classColor } from '../../classroom/theme'
+import type { MyClass } from '../../classroom/types'
 import { useAuth } from '../../services/auth'
 import { classroomEnabled } from '../../services/supabase'
 import { SignInPanel } from './SignInPanel'
@@ -17,36 +19,31 @@ export default function ClassesPage() {
 }
 
 function MyClasses() {
-  const { api, user, signOut } = useAuth()
+  const { api, user } = useAuth()
   const navigate = useNavigate()
   const { data: classes, error, loading } = useLoad(() => api!.myClasses(), [api])
   const [panel, setPanel] = useState<'join' | 'create' | null>(null)
 
   const active = classes?.filter((c) => !c.archived) ?? []
   const archived = classes?.filter((c) => c.archived) ?? []
+  const toggle = (p: 'join' | 'create') => setPanel(panel === p ? null : p)
 
   return (
     <div className="page">
-      <PageHeader
-        eyebrow={`Turmas · ${user!.name}`}
-        title="Suas turmas"
-        lead="Mural com avisos e dúvidas, atividades com correção automática, materiais da disciplina e o acompanhamento de cada estudante."
-      >
-        <div className="practice-actions header-actions">
-          <button type="button" className="btn btn-primary" aria-expanded={panel === 'join'} onClick={() => setPanel(panel === 'join' ? null : 'join')}>
+      <div className="classes-top">
+        <div>
+          <p className="eyebrow">{user!.name}</p>
+          <h1 className="classes-title">Turmas</h1>
+        </div>
+        <div className="classes-actions">
+          <button type="button" className="btn btn-primary" aria-expanded={panel === 'join'} onClick={() => toggle('join')}>
             <Icon name="key" size={18} /> Entrar com código
           </button>
-          <button type="button" className="btn btn-ghost" aria-expanded={panel === 'create'} onClick={() => setPanel(panel === 'create' ? null : 'create')}>
+          <button type="button" className="btn btn-ghost" aria-expanded={panel === 'create'} onClick={() => toggle('create')}>
             <Icon name="plus" size={18} /> Criar turma
           </button>
-          <Link to="/conta" className="btn-text">
-            <Icon name="key" size={16} /> Trocar senha
-          </Link>
-          <button type="button" className="btn-text" onClick={() => void signOut()}>
-            <Icon name="logout" size={16} /> Sair da conta
-          </button>
         </div>
-      </PageHeader>
+      </div>
 
       {panel === 'join' && <JoinForm onDone={(id) => navigate(`/turmas/${id}`)} onCancel={() => setPanel(null)} />}
       {panel === 'create' && <CreateForm onDone={(id) => navigate(`/turmas/${id}`)} onCancel={() => setPanel(null)} />}
@@ -56,10 +53,9 @@ function MyClasses() {
 
       {classes && classes.length === 0 && !panel && (
         <div className="empty">
-          <p className="empty-title">Você ainda não está em nenhuma turma.</p>
+          <p className="empty-title">Nenhuma turma por aqui ainda.</p>
           <div className="empty-body">
-            <p>Estudante: peça o código da turma ao professor e use "Entrar com código".</p>
-            <p>Professor: use "Criar turma" e compartilhe o código com os estudantes.</p>
+            <p>Peça o código ao professor ou crie a sua turma.</p>
           </div>
         </div>
       )}
@@ -67,14 +63,7 @@ function MyClasses() {
       {active.length > 0 && (
         <div className="class-grid">
           {active.map((c) => (
-            <Link key={c.id} to={`/turmas/${c.id}`} className="class-card">
-              <span className="class-card-role mono">{c.role === 'teacher' ? 'Você é professor' : 'Você é estudante'}</span>
-              <span className="class-card-name">{c.name}</span>
-              {c.section && <span className="class-card-section">{c.section}</span>}
-              <span className="class-card-go">
-                Abrir turma <Icon name="arrowRight" size={16} />
-              </span>
-            </Link>
+            <ClassCard key={c.id} c={c} />
           ))}
         </div>
       )}
@@ -92,6 +81,44 @@ function MyClasses() {
         </section>
       )}
     </div>
+  )
+}
+
+function ClassCard({ c }: { c: MyClass }) {
+  const teacher = c.role === 'teacher'
+  const base = `/turmas/${c.id}`
+  const shortcuts: Array<{ aba: string; label: string; icon: IconName }> = [
+    { aba: 'atividades', label: 'Atividades', icon: 'clipboard' },
+    { aba: 'materiais', label: 'Materiais', icon: 'book' },
+    { aba: 'pessoas', label: 'Pessoas', icon: 'users' },
+    ...(teacher ? [{ aba: 'painel', label: 'Painel', icon: 'chart' as IconName }] : []),
+  ]
+  return (
+    <article className="class-card" style={{ '--class-color': classColor(c.id) } as CSSProperties}>
+      <div className="class-card-banner">
+        <h2 className="class-card-name">
+          <Link to={base} className="class-card-link">
+            {c.name}
+          </Link>
+        </h2>
+        {c.section && <p className="class-card-section">{c.section}</p>}
+      </div>
+      <div className="class-card-body">
+        <span className="class-card-role">{teacher ? 'Você é professor(a)' : 'Você é estudante'}</span>
+        {teacher && (
+          <span className="class-card-code">
+            Código <span className="mono">{c.code}</span>
+          </span>
+        )}
+      </div>
+      <nav className="class-card-foot" aria-label={`Atalhos de ${c.name}`}>
+        {shortcuts.map((s) => (
+          <Link key={s.aba} to={`${base}?aba=${s.aba}`} className="class-card-shortcut" title={s.label} aria-label={`${s.label} de ${c.name}`}>
+            <Icon name={s.icon} size={20} />
+          </Link>
+        ))}
+      </nav>
+    </article>
   )
 }
 
