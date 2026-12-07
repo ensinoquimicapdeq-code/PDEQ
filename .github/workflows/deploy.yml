@@ -1,4 +1,4 @@
-# O site agora é publicado pela Vercel (vercel.json). Este fluxo ficou só manual,
+# O site agora é publicado pelo Netlify (netlify.toml). Este fluxo ficou só manual,
 # para publicar uma cópia no GitHub Pages se um dia for preciso (Actions → Run workflow).
 name: Publicar no GitHub Pages (manual)
 

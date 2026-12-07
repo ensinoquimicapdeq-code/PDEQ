@@ -51,24 +51,25 @@ SMTP (acima) permite, no futuro, um botão "Esqueci a senha" no site.
 
 Em **Authentication → URL Configuration**:
 
-- **Site URL**: o endereço do site na Vercel, por exemplo `https://pdeq.vercel.app/` (o endereço exato aparece no
-  painel da Vercel depois da primeira publicação; se depois ligar um domínio próprio, troque por ele).
+- **Site URL**: o endereço do site no Netlify, por exemplo `https://pdeq.netlify.app/` (o endereço exato aparece no
+  painel do Netlify; se depois ligar um domínio próprio, troque por ele).
 - **Redirect URLs**, adicione:
-  - `https://pdeq.vercel.app/**` (o mesmo endereço acima, com `**` no fim)
-  - `https://*-ensinoquimicapdeq-code.vercel.app/**` (prévias que a Vercel gera para cada branch; ajuste ao nome da
-    sua equipe na Vercel)
+  - `https://pdeq.netlify.app/**` (o mesmo endereço acima, com `**` no fim)
+  - `https://*--pdeq.netlify.app/**` (prévias que o Netlify gera para branches e pull requests; troque `pdeq` pelo
+    nome do site no Netlify)
   - `http://localhost:5173/**` (para testar no computador)
 
 ## 5. Passar os dados para o site
 
-**Na Vercel** (para o site publicado):
+**No Netlify** (para o site publicado):
 
-1. No projeto PDEQ da Vercel, abra **Settings → Environment Variables**.
-2. Crie duas variáveis, marcando **Production** e **Preview**:
+1. No site PDEQ do Netlify, abra **Site configuration → Environment variables → Add a variable**.
+2. Crie duas variáveis (escopo **Builds**, todos os contextos):
    - `VITE_SUPABASE_URL` = o Project URL
    - `VITE_SUPABASE_ANON_KEY` = a chave anon / publishable
-3. Abra **Deployments**, clique nos três pontos da publicação mais recente e escolha **Redeploy**. As variáveis só
-   entram no site numa publicação nova.
+
+   Não marque **Contains secret values**: essas duas são públicas e precisam ir dentro do site.
+3. Abra **Deploys → Trigger deploy → Deploy site**. As variáveis só entram no site numa publicação nova.
 
 Quando a publicação terminar, a página **Turmas** do site mostra as abas **Entrar** e **Criar conta**.
 

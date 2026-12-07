@@ -1,6 +1,6 @@
 name: Verificação
 
-# Roda em todo push (inclusive na main, que a Vercel publica) e em pull requests.
+# Roda em todo push (inclusive na main, que o Netlify publica) e em pull requests.
 on:
   pull_request:
   push:

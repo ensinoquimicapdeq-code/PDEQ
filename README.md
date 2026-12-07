@@ -51,19 +51,21 @@ Para usar o Supabase de verdade, copie `.env.example` para `.env.local` e preenc
 
 ## Publicação
 
-O site é publicado pela [Vercel](https://vercel.com), ligada a este repositório: cada `push` na `main` publica o
-site, e cada branch ou pull request ganha um endereço de prévia. A configuração está em `vercel.json` (rotas do app,
-cache das figuras e cabeçalhos de segurança).
+O site é publicado pelo [Netlify](https://www.netlify.com), ligado a este repositório: cada `push` na `main` publica
+o site, e cada branch ou pull request ganha um endereço de prévia. A configuração está em `netlify.toml` (comando de
+build, rotas do app, cache das figuras e cabeçalhos de segurança).
 
 Para ligar pela primeira vez:
 
-1. Em https://vercel.com, entre com a conta do GitHub e clique em **Add New → Project**.
-2. Importe o repositório `ensinoquimicapdeq-code/PDEQ`. A Vercel reconhece o Vite e lê o `vercel.json`; não é preciso
-   mudar nada nas opções de build.
-3. Antes de **Deploy**, abra **Environment Variables** e crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (veja
-   [docs/SUPABASE.md](docs/SUPABASE.md)). Sem elas, o site funciona com as Turmas desligadas.
-4. Depois da primeira publicação, atualize no Supabase o **Site URL** e as **Redirect URLs** com o endereço da Vercel
-   (passo 4 de [docs/SUPABASE.md](docs/SUPABASE.md)).
+1. Em https://app.netlify.com, entre com a conta do GitHub e clique em **Add new project → Import an existing
+   project → GitHub**.
+2. Escolha o repositório `ensinoquimicapdeq-code/PDEQ`. O Netlify lê o `netlify.toml`; deixe as opções de build como
+   ele preencher (comando `npm run build`, pasta `dist`).
+3. Antes de **Deploy**, clique em **Add environment variables** e crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`
+   (veja [docs/SUPABASE.md](docs/SUPABASE.md)). Sem elas, o site funciona com as Turmas desligadas.
+4. Em **Site configuration → Change site name**, escolha o nome do endereço (ex.: `pdeq` → `pdeq.netlify.app`).
+5. Atualize no Supabase o **Site URL** e as **Redirect URLs** com esse endereço (passo 4 de
+   [docs/SUPABASE.md](docs/SUPABASE.md)).
 
 Todo `push` e pull request também roda lint, tipos, testes e regras do banco no GitHub Actions
 (`.github/workflows/ci.yml`). A publicação no GitHub Pages (`deploy.yml`) ficou só manual.
