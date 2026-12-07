@@ -345,13 +345,13 @@ export function SignInPanel() {
     <div className="page">
       <div className="signin">
         <div className="signin-copy">
-          <p className="eyebrow">Turmas</p>
-          <h1>Sua turma de Química, num lugar só.</h1>
+          <p className="eyebrow">Acesso · PDEQ</p>
+          <h1>Sua Química do curso técnico, num lugar só.</h1>
           <ul className="signin-list">
-            <li>Mural com avisos do professor e dúvidas da turma</li>
-            <li>Atividades com prazo e correção na hora da entrega</li>
-            <li>Materiais da disciplina organizados por tema</li>
-            <li>Acompanhamento do desempenho de cada estudante</li>
+            <li>Conteúdos por tema, com exercícios comentados</li>
+            <li>Mais de 900 questões de vestibular e simulados com tempo</li>
+            <li>Simulações para mexer nos números e ver a química</li>
+            <li>Mural da turma, atividades com prazo e seu desempenho</li>
           </ul>
         </div>
         <div className="signin-card">

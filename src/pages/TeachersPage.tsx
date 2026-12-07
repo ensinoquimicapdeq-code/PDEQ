@@ -112,7 +112,7 @@ export default function TeachersPage() {
         </ul>
         <p>
           Quem não usa as turmas continua podendo pedir o relatório da página{' '}
-          <Link to="/desempenho">Desempenho</Link>, que funciona sem cadastro.
+          <Link to="/desempenho">Desempenho</Link>, que cada estudante vê na própria conta.
         </p>
       </section>
 

@@ -77,12 +77,12 @@ export default function AboutPage() {
       <section className="block">
         <h2 className="block-title">Privacidade</h2>
         <p>
-          Conteúdos, exercícios, banco de questões, simulados e simulações não pedem cadastro e não enviam respostas para nenhum servidor.
-          Esse progresso fica guardado apenas no navegador do aparelho usado, e pode ser apagado a qualquer momento na
-          página Desempenho.
+          Conteúdos, exercícios, banco de questões, simulados e simulações pedem login, mas as respostas dadas neles não
+          vão para nenhum servidor: esse progresso fica guardado apenas no navegador do aparelho usado, e pode ser
+          apagado a qualquer momento na página Desempenho.
         </p>
         <p>
-          As Turmas pedem uma conta criada com e-mail e senha. Nelas ficam guardados o nome, o e-mail, o telefone e a
+          A conta é criada com e-mail e senha. Nela e nas Turmas ficam guardados o nome, o e-mail, o telefone e a
           turma informados no cadastro, as publicações, os comentários e as entregas de atividades. Só participantes da
           mesma turma veem o nome de cada um; e-mails, telefones e notas, só os professores da turma. Ao apagar uma turma, o professor apaga também tudo o que foi
           publicado e entregue nela.

@@ -728,6 +728,9 @@
   .feed-layout { grid-template-columns: minmax(0, 1fr); }
   .feed-side { position: static; order: 2; }
   .signin { grid-template-columns: minmax(0, 1fr); }
+  /* No celular e no tablet, o formulário vem antes da apresentação. */
+  .signin-card { order: -1; }
+  .signin-list { display: none; }
 }
 
 @media (max-width: 760px) {

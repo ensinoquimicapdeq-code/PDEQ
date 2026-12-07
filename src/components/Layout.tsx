@@ -1,10 +1,22 @@
 import { Suspense, useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DemoBar } from '../classroom/ui'
+import { useAuth } from '../services/auth'
+import { signInPath } from '../services/return-path'
+import { classroomEnabled } from '../services/supabase'
 import { Icon, type IconName } from './Icon'
 
-/** `wide`: só no menu do computador largo; no celular e no tablet a barra fica com cinco itens. */
-const NAV: Array<{ to: string; label: string; icon: IconName; end?: boolean; wide?: true }> = [
+/**
+ * Menu de quem entrou na conta. `wide`: só no menu do computador largo; no celular
+ * e no tablet a barra fica com cinco itens.
+ */
+const NAV: Array<{
+  to: string
+  label: string
+  icon: IconName
+  end?: boolean
+  wide?: true
+}> = [
   // O logotipo já leva à página inicial, e o desempenho ganha um atalho no cabeçalho.
   { to: '/', label: 'Início', icon: 'home', end: true, wide: true },
   { to: '/conteudos', label: 'Conteúdos', icon: 'book' },
@@ -38,6 +50,15 @@ export function Logo() {
 }
 
 export function Layout() {
+  const { ready, user, signOut } = useAuth()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  // Sem servidor não há login, e o site fica todo aberto.
+  const member = !classroomEnabled || Boolean(user)
+  const guest = classroomEnabled && ready && !user
+  const signIn = pathname === '/entrar' ? '/entrar' + search : signInPath(pathname + search)
+  const items = member ? NAV : NAV.filter((item) => item.to === '/')
+
   return (
     <>
       <a className="skip-link" href="#conteudo">
@@ -49,20 +70,52 @@ export function Layout() {
         <div className="site-header-inner">
           <Logo />
           <nav aria-label="Principal" className="top-nav">
-            {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className="top-nav-link" data-wide={item.wide}>
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className="top-nav-link"
+                data-wide={member ? item.wide : undefined}
+              >
                 {item.label}
               </NavLink>
             ))}
           </nav>
-          <NavLink to="/desempenho" className="header-shortcut" aria-label="Meu desempenho">
-            <Icon name="chart" />
-          </NavLink>
+          <div className="header-tools">
+            {member && (
+              <NavLink to="/desempenho" className="header-shortcut" aria-label="Meu desempenho">
+                <Icon name="chart" />
+              </NavLink>
+            )}
+            {guest && pathname !== '/entrar' && (
+              <Link to={signIn} className="btn btn-primary btn-small header-signin">
+                Entrar
+              </Link>
+            )}
+            {user && (
+              <button
+                type="button"
+                className="header-signout"
+                onClick={() => void signOut().then(() => navigate('/', { replace: true }))}
+                title={`Sair (${user.name})`}
+              >
+                <Icon name="logout" size={20} />
+                <span className="header-signout-text">Sair</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
       <main id="conteudo" className="site-main">
-        <Suspense fallback={<div className="page-loading" aria-live="polite">Carregando…</div>}>
+        <Suspense
+          fallback={
+            <div className="page-loading" aria-live="polite">
+              Carregando…
+            </div>
+          }
+        >
           <Outlet />
         </Suspense>
       </main>
@@ -86,13 +139,19 @@ export function Layout() {
         </div>
       </footer>
 
-      <nav aria-label="Principal" className="tab-bar no-print">
-        {NAV.filter((item) => !item.wide).map((item) => (
+      <nav aria-label="Principal" className={`tab-bar no-print${member ? '' : ' tab-bar-guest'}`}>
+        {(member ? NAV.filter((item) => !item.wide) : items).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className="tab-bar-link">
             <Icon name={item.icon} />
             <span>{item.label}</span>
           </NavLink>
         ))}
+        {guest && (
+          <NavLink to={signIn} className="tab-bar-link">
+            <Icon name="key" />
+            <span>Entrar</span>
+          </NavLink>
+        )}
       </nav>
     </>
   )

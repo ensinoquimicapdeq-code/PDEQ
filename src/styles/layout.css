@@ -96,8 +96,29 @@
 .header-shortcut:hover { color: var(--ink); background: rgb(20 33 61 / 0.05); }
 .header-shortcut.active { color: var(--cobalt); }
 
+/* Atalho de desempenho e Entrar / Sair, à direita do menu */
+.header-tools { display: flex; align-items: center; gap: 0.25rem; }
+.site-header-inner > .top-nav { margin-left: auto; }
+.header-signin { flex: none; }
+.header-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.header-signout:hover { color: var(--ink); background: rgb(20 33 61 / 0.05); }
+
 @media (max-width: 1080px) {
   .logo-sub { display: none; }
+  .header-signout-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 @media (max-width: 920px) {
@@ -154,6 +175,7 @@
 @media (max-width: 760px) {
   .top-nav { display: none; }
   .logo-sub { display: none; }
+  .header-tools { margin-left: auto; }
 
   .tab-bar {
     position: fixed;
@@ -179,6 +201,7 @@
     font-weight: 700;
     position: relative;
   }
+  .tab-bar-guest { grid-template-columns: repeat(2, 1fr); }
   .tab-bar-link.active { color: var(--cobalt); }
   .tab-bar-link.active::before {
     content: '';
