@@ -113,7 +113,7 @@ Veja [CONTRIBUINDO.md](CONTRIBUINDO.md). Os testes conferem automaticamente se t
 
 ## Identidade visual
 
-- Fundo de papel milimetrado, como um caderno de laboratório.
+- Fundo liso e claro, sem textura, para não cansar a vista em leituras longas.
 - Temas apresentados como etiquetas de frasco de reagente.
 - Cores das áreas tiradas do indicador universal de pH: cobalto (Geral), âmbar (Físico-Química), verde (Orgânica)
   e violeta (Laboratório).
