@@ -1,16 +1,19 @@
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { PrintBrand, Watermark } from '../components/PrintBrand'
 import { QuestionCard } from '../components/QuestionCard'
 import { ButtonLink, EmptyState, Meter, PageHeader } from '../components/ui'
 import { QUESTION_BY_ID, TOPIC_BY_ID } from '../content'
 import { scoreExam } from '../domain/progress'
 import { formatDuration } from '../domain/format'
 import { percent } from '../domain/quiz'
+import { useAuth } from '../services/auth'
 import { useProgress } from '../services/progress-store'
 
 export default function ExamResultPage() {
   const { examId } = useParams()
   const [progress] = useProgress()
+  const { user } = useAuth()
   const exam = progress.exams.find((e) => e.id === examId)
 
   if (!exam) {
@@ -29,7 +32,16 @@ export default function ExamResultPage() {
   const topics = Object.entries(s.byTopic).sort((a, b) => percent(a[1].correct, a[1].total) - percent(b[1].correct, b[1].total))
 
   return (
-    <div className="page">
+    <div className="page exam-result">
+      <div className="print-only">
+        <Watermark />
+        <PrintBrand
+          title="Resultado do simulado"
+          student={user?.name}
+          date={new Date(exam.at).toLocaleDateString('pt-BR')}
+          details={`${s.correct} de ${s.total} acertos · nota ${s.score}% · tempo ${formatDuration(exam.durationSec)}`}
+        />
+      </div>
       <Link to="/desempenho" className="back-link no-print">
         <Icon name="arrowLeft" size={18} /> Desempenho
       </Link>

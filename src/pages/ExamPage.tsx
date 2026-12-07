@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ExamSheet } from '../components/ExamSheet'
 import { Icon } from '../components/Icon'
 import { QuestionCard } from '../components/QuestionCard'
 import { PageHeader } from '../components/ui'
@@ -19,12 +20,37 @@ interface Running {
   deadline: number | null
 }
 
+interface Printing {
+  items: PreparedQuestion[]
+  areas: AreaId[]
+  count: number
+}
+
 export default function ExamPage() {
   const [running, setRunning] = useState<Running | null>(null)
-  return running ? (
-    <ExamRun state={running} setState={setRunning} />
-  ) : (
-    <ExamSetup onStart={setRunning} />
+  const [printing, setPrinting] = useState<Printing | null>(null)
+  if (running) return <ExamRun state={running} setState={setRunning} />
+  if (printing) {
+    return (
+      <ExamSheet
+        items={printing.items}
+        areas={printing.areas}
+        minutes={printing.items.length * MINUTES_PER_QUESTION}
+        onReshuffle={() =>
+          setPrinting({
+            ...printing,
+            items: buildExam({ areas: printing.areas, count: printing.count }, TOPICS, QUESTIONS),
+          })
+        }
+        onBack={() => setPrinting(null)}
+      />
+    )
+  }
+  return (
+    <ExamSetup
+      onStart={setRunning}
+      onPrint={(areas, count) => setPrinting({ areas, count, items: buildExam({ areas, count }, TOPICS, QUESTIONS) })}
+    />
   )
 }
 
@@ -33,15 +59,20 @@ function available(areas: AreaId[]) {
   return QUESTIONS.filter((q) => topicIds.has(q.topic)).length
 }
 
-function ExamSetup({ onStart }: { onStart: (r: Running) => void }) {
+function ExamSetup({
+  onStart,
+  onPrint,
+}: {
+  onStart: (r: Running) => void
+  onPrint: (areas: AreaId[], count: number) => void
+}) {
   const [areas, setAreas] = useState<AreaId[]>(AREAS.map((a) => a.id))
   const [size, setSize] = useState(10)
   const [timed, setTimed] = useState(true)
   const max = available(areas)
   const count = Math.min(size, max)
 
-  const toggle = (id: AreaId) =>
-    setAreas((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
+  const toggle = (id: AreaId) => setAreas((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
 
   const start = () => {
     const items = buildExam({ areas, count }, TOPICS, QUESTIONS)
@@ -85,19 +116,15 @@ function ExamSetup({ onStart }: { onStart: (r: Running) => void }) {
           <legend>Quantidade de questões</legend>
           <div className="filter">
             {SIZES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="chip"
-                aria-pressed={size === n}
-                onClick={() => setSize(n)}
-              >
+              <button key={n} type="button" className="chip" aria-pressed={size === n} onClick={() => setSize(n)}>
                 {n}
               </button>
             ))}
           </div>
           {areas.length > 0 && max < size && (
-            <p className="setup-note">Essas áreas têm {max} questões. O simulado terá {max}.</p>
+            <p className="setup-note">
+              Essas áreas têm {max} questões. O simulado terá {max}.
+            </p>
           )}
         </fieldset>
 
@@ -112,9 +139,19 @@ function ExamSetup({ onStart }: { onStart: (r: Running) => void }) {
         </fieldset>
 
         <div className="setup-go">
-          <button type="button" className="btn btn-primary" disabled={areas.length === 0} onClick={start}>
-            <Icon name="play" size={18} /> Começar simulado com {count} questões
-          </button>
+          <div className="setup-buttons">
+            <button type="button" className="btn btn-primary" disabled={areas.length === 0} onClick={start}>
+              <Icon name="play" size={18} /> Começar simulado com {count} questões
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={areas.length === 0}
+              onClick={() => onPrint(areas, count)}
+            >
+              <Icon name="print" size={18} /> Gerar prova para imprimir
+            </button>
+          </div>
           {areas.length === 0 && <p className="setup-note">Escolha ao menos uma área.</p>}
         </div>
       </div>
@@ -231,7 +268,11 @@ function ExamRun({ state, setState }: { state: Running; setState: (r: Running | 
       </div>
 
       {index + 1 < items.length && (
-        <button type="button" className="btn-text exam-finish" onClick={() => (blanks ? setConfirming(true) : finish())}>
+        <button
+          type="button"
+          className="btn-text exam-finish"
+          onClick={() => (blanks ? setConfirming(true) : finish())}
+        >
           Entregar agora
         </button>
       )}

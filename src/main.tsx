@@ -9,6 +9,7 @@ import './styles/pages.css'
 import './styles/simulations.css'
 import './styles/classroom.css'
 import './styles/bank.css'
+import './styles/print.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(
