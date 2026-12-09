@@ -20,6 +20,12 @@ export function statusOf(a: Assignment, sub: Submission | undefined, now = Date.
   return 'pendente'
 }
 
+/** Média das entregas com nota (tarefas ainda não avaliadas ficam de fora). */
+export function averageScore(subs: Submission[]): number | null {
+  const graded = subs.filter((s) => s.score !== null)
+  return graded.length ? Math.round(graded.reduce((t, s) => t + (s.score ?? 0), 0) / graded.length) : null
+}
+
 export interface AssignmentSummary {
   assignment: Assignment
   delivered: number
@@ -44,7 +50,7 @@ export function summarizeAssignments(
       students: students.length,
       late: subs.filter((s) => s.late).length,
       missing: overdue ? students.filter((st) => !subs.some((s) => s.student_id === st.user_id)).length : 0,
-      average: subs.length ? Math.round(subs.reduce((t, s) => t + s.score, 0) / subs.length) : null,
+      average: averageScore(subs),
     }
   })
 }
@@ -78,7 +84,7 @@ export function summarizeStudents(
       delivered: mine.length,
       late: mine.filter((s) => s.late).length,
       missing,
-      average: mine.length ? Math.round(mine.reduce((t, s) => t + s.score, 0) / mine.length) : null,
+      average: averageScore(mine),
       scores,
     }
   })

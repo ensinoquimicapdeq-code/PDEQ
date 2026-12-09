@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { QUESTION_BY_ID, questionsOf } from '../content'
-import { gradesCsv, hardestQuestions, statusOf, summarizeAssignments, summarizeStudents, topicStats } from './analytics'
+import { averageScore, gradesCsv, hardestQuestions, statusOf, summarizeAssignments, summarizeStudents, topicStats } from './analytics'
 import type { Assignment, RosterEntry, Submission } from './types'
 
 const NOW = Date.parse('2026-12-10T12:00:00Z')
@@ -73,5 +73,13 @@ describe('painel do professor', () => {
     const [head, row] = csv.slice(1).split('\r\n')
     expect(head).toBe('Aluno;E-mail;Telefone;Atividade a1;Atividade a2;Média;Entregues;Atrasadas;Não entregues')
     expect(row).toBe('Ana;ana@x.com;;100;50;75;2;0;0')
+  })
+})
+
+describe('tarefas sem nota', () => {
+  it('ficam fora da média até o professor avaliar', () => {
+    const pending: Submission = { ...submission('a1', 'ana', right), id: 't', score: null }
+    expect(averageScore([pending])).toBeNull()
+    expect(averageScore([pending, { ...pending, id: 'u', score: 80 }])).toBe(80)
   })
 })

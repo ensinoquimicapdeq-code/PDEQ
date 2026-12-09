@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { QUESTION_BY_ID, TOPIC_BY_ID } from '../content'
-import { gradesCsv, hardestQuestions, summarizeAssignments, summarizeStudents, topicStats } from './analytics'
+import { averageScore, gradesCsv, hardestQuestions, summarizeAssignments, summarizeStudents, topicStats } from './analytics'
 import { useClass } from './ClassContext'
 import { Avatar } from './ui'
 
@@ -37,7 +37,7 @@ export function DashboardTab() {
 
   const delivered = submissions.length
   const expected = perAssignment.reduce((t, a) => t + a.students, 0)
-  const average = delivered ? Math.round(submissions.reduce((t, s) => t + s.score, 0) / delivered) : null
+  const average = averageScore(submissions)
   const missing = perAssignment.reduce((t, a) => t + a.missing, 0)
   const attention = perStudent.filter((s) => s.missing >= 2 || (s.average !== null && s.average < 50))
 
@@ -134,7 +134,7 @@ export function DashboardTab() {
                     const overdue = a.due_at && now > Date.parse(a.due_at)
                     return (
                       <td key={a.id} className={`mono ${scoreClass(v)}`}>
-                        {v === null ? (overdue ? <span className="cell-missing">falta</span> : '·') : `${v}%`}
+                        {v !== null ? `${v}%` : sub ? <span className="cell-pending">avaliar</span> : overdue ? <span className="cell-missing">falta</span> : '·'}
                         {sub?.late && <span className="cell-late" title="Entregue com atraso">atraso</span>}
                       </td>
                     )

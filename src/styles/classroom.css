@@ -338,8 +338,9 @@
   background-position: right -40px center, 0 0;
   margin-bottom: 1rem;
 }
-.class-banner-text { display: grid; gap: 0.35rem; max-width: 46rem; }
-.class-title { font-size: var(--step-4); line-height: 0.92; text-transform: uppercase; overflow-wrap: anywhere; }
+.class-banner-text { display: grid; gap: 0.35rem; max-width: 46rem; min-width: 0; }
+/* Nomes de turma do SUAP são longos ("Química Orgânica – Técnico"): título menor que o das páginas */
+.class-title { font-size: clamp(2rem, 1.3rem + 2.8vw, 3.6rem); line-height: 0.95; text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; }
 .class-banner-section { font-size: 1.05rem; font-weight: 600; }
 .class-banner-desc { opacity: 0.9; }
 .class-banner .tag { justify-self: start; }
@@ -470,6 +471,8 @@
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
+.chip-static svg, .chip-static button { flex: none; }
+.chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-static button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--ink-faint); }
 .chip-static button:hover { background: var(--line); color: var(--ink); }
 
@@ -655,6 +658,43 @@
 .assignment-facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); font-family: var(--font-mono); }
 .assignment-facts dd { margin: 0; font-weight: 700; }
 .assignment-topics { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+/* ---------- tarefas com arquivo ou link ---------- */
+.assignment-resources { max-width: 760px; margin: 0 0 2rem; }
+.assignment-instructions + .assignment-resources { margin-top: -1rem; }
+.task-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  max-width: 760px;
+  margin-bottom: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-top: 5px solid var(--primary);
+  border-radius: var(--radius-lg);
+}
+.task-card > .btn { justify-self: start; }
+.task-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.task-card-title { font-family: var(--font-body); font-size: 1.15rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.assignment-resources .post-resources, .task-card .post-resources { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.task-feedback { padding: 0.8rem 1rem; background: var(--primary-wash); border-radius: var(--radius); }
+.task-feedback .side-label { margin-bottom: 0.3rem; }
+.task-review { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.task-review .task-card { margin-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.grade-form {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: start;
+  margin-bottom: 1.5rem;
+  padding: 1rem clamp(1rem, 3vw, 1.4rem);
+  background: var(--surface-2);
+  border: 1.5px solid var(--line-strong);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.grade-form .field { width: 100%; }
+.grade-form .field-narrow { max-width: 12rem; }
+
 .assignment-instructions {
   max-width: 74ch;
   margin-bottom: 2rem;
@@ -697,6 +737,8 @@
 .material-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
 .material {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.5rem;
   align-content: start;
   padding: 1rem 1.1rem;
@@ -784,6 +826,7 @@
 .cell-empty { color: var(--ink-faint); }
 .cell-avg { font-weight: 600; background: var(--surface-2); }
 .cell-missing { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--acid-wash); color: #8d1f26; font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; }
+.cell-pending { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--amber-wash); color: var(--amber-ink); font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; }
 .cell-late { display: block; font-family: var(--font-body); font-size: 0.7rem; color: var(--amber-ink); font-weight: 700; }
 
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 clamp(1.5rem, 4vw, 3rem); }

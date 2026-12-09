@@ -135,6 +135,13 @@ function seed(): Store {
         kind: 'exercicios', topic_ids: ['solucoes'], question_ids: sol, due_at: ahead(48), allow_late: false,
         created_by: 'u-prof', created_at: ago(20),
       },
+      {
+        id: 'a-3', class_id: cid, title: 'Relatório da aula prática de soluções', instructions: 'Use o roteiro anexo. Entreguem o relatório em PDF ou o link do documento.',
+        kind: 'tarefa', topic_ids: ['solucoes'], question_ids: [], due_at: ahead(96), allow_late: true,
+        links: [{ title: 'Simulação de titulação no PDEQ', url: '/simulacoes/titulacao' }],
+        attachments: [{ path: `${cid}/roteiro-relatorio.pdf`, name: 'roteiro-relatorio.pdf', size: 182_000 }],
+        created_by: 'u-prof', created_at: ago(5),
+      },
     ],
     keys: { 'a-1': keyOf(stq), 'a-2': keyOf(sol) },
     submissions: [
@@ -142,6 +149,12 @@ function seed(): Store {
       sub('a-1', 'u-bruno', stq, 2, 30),
       sub('a-1', 'u-carla', stq, 4, 10, true),
       sub('a-2', 'u-ana', sol, 3, 2),
+      {
+        id: newId('s'), assignment_id: 'a-3', class_id: cid, student_id: 'u-bruno', answers: [], correct: 0, total: 0,
+        score: null, late: false, submitted_at: ago(1), note: 'Segue o relatório do meu grupo.',
+        links: [], attachments: [{ path: `${cid}/entregas/u-bruno/relatorio-bruno.pdf`, name: 'relatorio-bruno.pdf', size: 640_000 }],
+        feedback: '', graded_at: null,
+      },
     ],
   }
 }
@@ -290,10 +303,11 @@ export function createDemoApi(me: () => string): ClassroomApi {
       notify(classOfPost(postId))
     },
 
-    async uploadFile(classId, file) {
-      requireTeacher(classId)
+    async uploadFile(classId, file, forDelivery) {
+      if (!forDelivery) requireTeacher(classId)
       await wait()
-      return { path: `${classId}/${file.name}`, name: file.name, size: file.size }
+      const folder = forDelivery ? `${classId}/entregas/${me()}` : classId
+      return { path: `${folder}/${file.name}`, name: file.name, size: file.size }
     },
 
     async fileUrl() {
@@ -372,6 +386,50 @@ export function createDemoApi(me: () => string): ClassroomApi {
       const s = store.submissions.find((x) => x.id === submissionId)!
       requireTeacher(s.class_id)
       store.submissions = store.submissions.filter((x) => x.id !== submissionId)
+      notify(s.class_id)
+    },
+
+    async createTask(classId, t) {
+      requireTeacher(classId)
+      await wait()
+      const id = newId('a')
+      store.assignments.push({ ...t, kind: 'tarefa', question_ids: [], id, class_id: classId, created_by: me(), created_at: new Date().toISOString() })
+      notify(classId)
+      return id
+    },
+
+    async submitTask(assignmentId, d) {
+      await wait()
+      const a = store.assignments.find((x) => x.id === assignmentId)!
+      if (store.submissions.some((s) => s.assignment_id === assignmentId && s.student_id === me())) {
+        throw new Error('Você já entregou esta atividade.')
+      }
+      const late = Boolean(a.due_at && Date.now() > Date.parse(a.due_at))
+      if (late && !a.allow_late) throw new Error('O prazo desta atividade terminou.')
+      if (!d.note.trim() && !d.links.length && !d.attachments.length) throw new Error('Anexe um arquivo, um link ou escreva um comentário.')
+      const s: Submission = {
+        id: newId('s'), assignment_id: assignmentId, class_id: a.class_id, student_id: me(), answers: [],
+        correct: 0, total: 0, score: null, late, submitted_at: new Date().toISOString(),
+        ...d, feedback: '', graded_at: null,
+      }
+      store.submissions.push(s)
+      notify(a.class_id)
+      return s
+    },
+
+    async cancelTask(submissionId) {
+      const s = store.submissions.find((x) => x.id === submissionId)!
+      if (s.student_id !== me()) throw new Error('Você não tem permissão para fazer isso nesta turma.')
+      if (s.graded_at) throw new Error('O professor já avaliou esta entrega; ela não pode mais ser desfeita.')
+      store.submissions = store.submissions.filter((x) => x.id !== submissionId)
+      notify(s.class_id)
+    },
+
+    async gradeTask(submissionId, score, feedback) {
+      const s = store.submissions.find((x) => x.id === submissionId)!
+      requireTeacher(s.class_id)
+      if (!(score >= 0 && score <= 100)) throw new Error('A nota vai de 0 a 100.')
+      Object.assign(s, { score: Math.round(score), feedback, graded_at: new Date().toISOString() })
       notify(s.class_id)
     },
   }

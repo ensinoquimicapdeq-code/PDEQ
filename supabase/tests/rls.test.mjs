@@ -35,6 +35,7 @@ await db.exec(`
 await db.exec(readFileSync(`${dir}/0001_turmas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0002_materiais_storage.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0003_cadastro_email.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0004_tarefas.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -194,6 +195,53 @@ await as(U.prof, `insert into storage.objects (bucket_id, name) values ('materia
 ok((await as(U.ana, `select * from storage.objects`)).rows.length === 1, 'aluna baixa material da turma')
 ok((await as(U.intruso, `select * from storage.objects`)).rows.length === 0, 'intruso não vê arquivos')
 ok(Boolean(await fails(U.prof, `insert into storage.objects (bucket_id, name) values ('materiais', 'nao-e-uuid/x.pdf')`)), 'arquivo fora da pasta da turma é recusado')
+
+// --- tarefa com arquivo/link (sem questões) ---
+const tid = (
+  await as(
+    U.prof,
+    `select public.create_task($1, 'Relatório da prática', 'Enviem o PDF', '{}', '[{"title":"Roteiro","url":"https://exemplo.com"}]'::jsonb, $2::jsonb, now() + interval '1 day', true) id`,
+    [cls.id, JSON.stringify([{ path: `${cls.id}/roteiro.pdf`, name: 'roteiro.pdf', size: 10 }])],
+  )
+).rows[0].id
+ok(Boolean(tid), 'professor cria tarefa só com arquivo e link')
+ok(Boolean(await fails(U.ana, `select public.create_task($1, 'x', '', '{}', '[]', '[]', null, true)`, [cls.id])), 'aluna não cria tarefa')
+ok(Boolean(await fails(U.prof, `select public.create_task($1, 'x', '', '{}', '[]', $2::jsonb, null, true)`, [cls.id, JSON.stringify([{ path: 'outra-turma/x.pdf' }])])), 'tarefa não aceita arquivo de fora da turma')
+ok(Boolean(await fails(U.prof, `insert into public.assignments (class_id, title, kind, question_ids, created_by) values ($1, 'x', 'exercicios', '{}', $2)`, [cls.id, U.prof])), 'lista sem questões continua proibida')
+
+const pasta = `${cls.id}/entregas/${U.bia}/`
+await as(U.bia, `insert into storage.objects (bucket_id, name) values ('materiais', $1)`, [`${pasta}relatorio.pdf`])
+ok(true, 'aluna envia arquivo na própria pasta de entrega')
+ok(Boolean(await fails(U.bia, `insert into storage.objects (bucket_id, name) values ('materiais', $1)`, [`${cls.id}/entregas/${U.prof}/x.pdf`])), 'aluna não envia na pasta de outra pessoa')
+ok(Boolean(await fails(U.intruso, `insert into storage.objects (bucket_id, name) values ('materiais', $1)`, [`${cls.id}/entregas/${U.intruso}/x.pdf`])), 'intruso não envia entrega')
+const visiveis = async (u) => (await as(u, `select name from storage.objects where name like '%/entregas/%'`)).rows.length
+ok((await visiveis(U.bia)) === 1 && (await visiveis(U.prof)) === 1, 'aluna e professor veem o arquivo da entrega')
+await as(U.ana, `select public.join_class($1)`, [cls.code])
+ok((await visiveis(U.ana)) === 0, 'colega não vê o arquivo da entrega da outra')
+
+ok(Boolean(await fails(U.bia, `insert into public.submissions (assignment_id, student_id) values ($1, $2)`, [tid, U.bia])), 'tarefa vazia é recusada')
+ok(Boolean(await fails(U.bia, `insert into public.submissions (assignment_id, student_id, attachments) values ($1, $2, $3)`, [tid, U.bia, JSON.stringify([{ path: `${cls.id}/aula.pdf`, name: 'x', size: 1 }])])), 'entrega não aponta para arquivo fora da própria pasta')
+const tsub = (
+  await as(
+    U.bia,
+    `insert into public.submissions (assignment_id, student_id, note, attachments) values ($1, $2, 'Segue', $3) returning id, score, total, graded_at`,
+    [tid, U.bia, JSON.stringify([{ path: `${pasta}relatorio.pdf`, name: 'relatorio.pdf', size: 10 }])],
+  )
+).rows[0]
+ok(tsub.score === null && tsub.total === 0 && tsub.graded_at === null, 'tarefa entregue fica sem nota até o professor avaliar')
+ok(Boolean(await fails(U.bia, `select public.grade_task($1, 100, 'eu mesma')`, [tsub.id])), 'aluna não se dá nota')
+ok(Boolean(await fails(U.prof, `select public.grade_task($1, 120, '')`, [tsub.id])), 'nota acima de 100 é recusada')
+const autoSub = (await as(U.prof, `select id from public.submissions where assignment_id = $1 limit 1`, [aid])).rows[0]
+ok(Boolean(await fails(U.prof, `select public.grade_task($1, 90, '')`, [autoSub.id])), 'lista com questões não recebe nota manual')
+await as(U.prof, `select public.grade_task($1, 85, 'Bom relatório')`, [tsub.id])
+const graded = (await as(U.bia, `select score, feedback, graded_at from public.submissions where id = $1`, [tsub.id])).rows[0]
+ok(graded.score === 85 && graded.feedback === 'Bom relatório' && graded.graded_at, 'professor dá nota e retorno, e a aluna vê')
+const cancel = await as(U.bia, `delete from public.submissions where id = $1 returning id`, [tsub.id])
+ok(cancel.rows.length === 0, 'aluna não cancela envio que já tem nota')
+const anaSub = (await as(U.ana, `insert into public.submissions (assignment_id, student_id, links) values ($1, $2, '[{"title":"Doc","url":"https://exemplo.com/doc"}]') returning id`, [tid, U.ana])).rows[0]
+ok((await as(U.ana, `delete from public.submissions where id = $1 returning id`, [anaSub.id])).rows.length === 1, 'aluna cancela envio de tarefa ainda sem nota')
+const autoMine = (await as(U.bia, `select id from public.submissions where assignment_id = $1`, [aid])).rows[0]
+ok((await as(U.bia, `delete from public.submissions where id = $1 returning id`, [autoMine.id])).rows.length === 0, 'aluna não apaga a entrega de uma lista')
 
 // --- saída e remoção ---
 ok(Boolean(await fails(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])) || (await as(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])).rows.length === 0, 'dono não sai da própria turma')

@@ -87,7 +87,8 @@ export interface PostReaction {
   emoji: Reaction
 }
 
-export type AssignmentKind = 'exercicios' | 'simulado'
+/** tarefa: só orientações, arquivos e links; o aluno entrega o que fez e o professor dá a nota. */
+export type AssignmentKind = 'exercicios' | 'simulado' | 'tarefa'
 
 export interface Assignment {
   id: string
@@ -97,6 +98,9 @@ export interface Assignment {
   kind: AssignmentKind
   topic_ids: string[]
   question_ids: string[]
+  /** Só em tarefas (vazio nas listas). Opcional: bancos sem a migração 0004 não têm a coluna. */
+  links?: LinkItem[]
+  attachments?: Attachment[]
   due_at: string | null
   allow_late: boolean
   created_by: string
@@ -117,9 +121,32 @@ export interface Submission {
   answers: SubmissionAnswer[]
   correct: number
   total: number
-  score: number
+  /** null: tarefa entregue que o professor ainda não avaliou */
+  score: number | null
   late: boolean
   submitted_at: string
+  /** Campos das tarefas (migração 0004) */
+  note?: string
+  links?: LinkItem[]
+  attachments?: Attachment[]
+  feedback?: string
+  graded_at?: string | null
+}
+
+export interface TaskDelivery {
+  note: string
+  links: LinkItem[]
+  attachments: Attachment[]
+}
+
+export interface NewTask {
+  title: string
+  instructions: string
+  topic_ids: string[]
+  links: LinkItem[]
+  attachments: Attachment[]
+  due_at: string | null
+  allow_late: boolean
 }
 
 export interface NewPost {
@@ -172,7 +199,8 @@ export interface ClassroomApi {
   addComment(postId: string, body: string): Promise<void>
   deleteComment(commentId: string): Promise<void>
   toggleReaction(postId: string, emoji: Reaction, on: boolean): Promise<void>
-  uploadFile(classId: string, file: File): Promise<Attachment>
+  /** Professor: pasta da turma. Aluno, com forDelivery: pasta da própria entrega. */
+  uploadFile(classId: string, file: File, forDelivery?: boolean): Promise<Attachment>
   fileUrl(path: string): Promise<string>
   removeFiles(paths: string[]): Promise<void>
   /** Avisa quando algo muda no mural ou nas entregas. Devolve a função para parar. */
@@ -186,4 +214,10 @@ export interface ClassroomApi {
   submissions(classId: string): Promise<Submission[]>
   submit(assignmentId: string, answers: SubmissionAnswer[]): Promise<Submission>
   allowRetry(submissionId: string): Promise<void>
+
+  createTask(classId: string, t: NewTask): Promise<string>
+  submitTask(assignmentId: string, d: TaskDelivery): Promise<Submission>
+  /** Aluno desfaz o envio de uma tarefa ainda sem nota. */
+  cancelTask(submissionId: string): Promise<void>
+  gradeTask(submissionId: string, score: number, feedback: string): Promise<void>
 }

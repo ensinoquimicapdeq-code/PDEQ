@@ -25,8 +25,11 @@ Não use a chave `service_role` / `secret` no site. Ela ignora todas as regras.
    Ele cria o espaço de arquivos `materiais` (até 20 MB por arquivo).
 4. Faça o mesmo com [`supabase/migrations/0003_cadastro_email.sql`](../supabase/migrations/0003_cadastro_email.sql).
    Ele guarda o telefone do cadastro e coloca o estudante na turma escolhida no formulário.
+5. Faça o mesmo com [`supabase/migrations/0004_tarefas.sql`](../supabase/migrations/0004_tarefas.sql).
+   Ele permite a "Tarefa com arquivo ou link": o professor anexa arquivos e links, o estudante entrega arquivo, link
+   ou comentário, e o professor dá a nota.
 
-Os três arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
+Os quatro arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
 (`npm run test:db`).
 
 ## 3. Ligar o cadastro com e-mail e senha

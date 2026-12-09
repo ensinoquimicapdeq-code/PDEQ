@@ -21,6 +21,8 @@ function friendly(error: PostgrestError | { message: string }): Error {
   if (/JWT|not authenticated|Auth session missing/i.test(msg)) return new Error('Sua sessão expirou. Entre de novo.')
   if (/row-level security|permission denied/i.test(msg)) return new Error('Você não tem permissão para fazer isso nesta turma.')
   if (/duplicate key.*submissions/i.test(msg)) return new Error('Você já entregou esta atividade.')
+  if (/create_task|grade_task|column .*(note|links|attachments|feedback|graded_at)/i.test(msg))
+    return new Error('O servidor ainda não tem as tarefas com arquivo. Quem administra o site precisa rodar a migração 0004 no Supabase.')
   if (/Failed to fetch|NetworkError/i.test(msg)) return new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
   return new Error(msg || 'Algo deu errado. Tente de novo.')
 }
@@ -150,9 +152,10 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
       else must(await sb.from('post_reactions').delete().match({ post_id: postId, user_id: me, emoji }))
     },
 
-    async uploadFile(classId, file) {
+    async uploadFile(classId, file, forDelivery) {
       const safe = file.name.normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)
-      const path = `${classId}/${crypto.randomUUID()}-${safe}`
+      const folder = forDelivery ? `${classId}/entregas/${await uid()}` : classId
+      const path = `${folder}/${crypto.randomUUID()}-${safe}`
       const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false })
       if (error) {
         if (/exceeded|too large|size/i.test(error.message)) throw new Error(`"${file.name}" passa de 20 MB.`)
@@ -228,6 +231,41 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
 
     async allowRetry(submissionId) {
       must(await sb.from('submissions').delete().eq('id', submissionId))
+    },
+
+    async createTask(classId, t) {
+      return must(
+        await sb.rpc('create_task', {
+          cid: classId,
+          p_title: t.title,
+          p_instructions: t.instructions,
+          p_topic_ids: t.topic_ids,
+          p_links: t.links,
+          p_attachments: t.attachments,
+          p_due_at: t.due_at,
+          p_allow_late: t.allow_late,
+        }),
+      ) as string
+    },
+
+    async submitTask(assignmentId, d) {
+      const me = await uid()
+      return must(
+        await sb
+          .from('submissions')
+          .insert({ assignment_id: assignmentId, student_id: me, answers: [], note: d.note, links: d.links, attachments: d.attachments })
+          .select('*')
+          .single(),
+      ) as Submission
+    },
+
+    async cancelTask(submissionId) {
+      const rows = must(await sb.from('submissions').delete().eq('id', submissionId).select('id')) as unknown[]
+      if (!rows.length) throw new Error('O professor já avaliou esta entrega; ela não pode mais ser desfeita.')
+    },
+
+    async gradeTask(submissionId, score, feedback) {
+      must(await sb.rpc('grade_task', { sid: submissionId, p_score: score, p_feedback: feedback }))
     },
   }
 }

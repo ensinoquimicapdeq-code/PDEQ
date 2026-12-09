@@ -5,7 +5,9 @@ import { AREAS, QUESTIONS, TOPICS, TOPIC_BY_ID, topicsOf } from '../content'
 import { buildExam } from '../domain/quiz'
 import { useClass } from './ClassContext'
 import { STATUS_LABEL, statusOf } from './analytics'
-import type { Assignment, AssignmentKind } from './types'
+import { AttachPicker } from './AttachPicker'
+import { uploadAll } from './files'
+import type { Assignment, AssignmentKind, LinkItem } from './types'
 import { ErrorNote } from './ui'
 import { formatDue, useAction } from './hooks'
 
@@ -38,7 +40,10 @@ export function NewAssignmentForm({ onDone, onCancel }: { onDone: (id: string) =
   const [count, setCount] = useState(10)
   const [due, setDue] = useState(defaultDue)
   const [allowLate, setAllowLate] = useState(true)
+  const [files, setFiles] = useState<File[]>([])
+  const [links, setLinks] = useState<LinkItem[]>([])
   const { busy, error, run } = useAction()
+  const task = kind === 'tarefa'
 
   const pool = useMemo(() => QUESTIONS.filter((q) => topicIds.includes(q.topic)), [topicIds])
   const chosenForExercises = pool.filter((q) => !excluded.includes(q.id))
@@ -51,6 +56,24 @@ export function NewAssignmentForm({ onDone, onCancel }: { onDone: (id: string) =
     e.preventDefault()
     let id = ''
     const ok = await run(async () => {
+      if (task) {
+        const attachments = await uploadAll(api, cls.id, files)
+        try {
+          id = await api.createTask(cls.id, {
+            title: title.trim(),
+            instructions: instructions.trim(),
+            topic_ids: topicIds,
+            links,
+            attachments,
+            due_at: localToIso(due),
+            allow_late: allowLate,
+          })
+        } catch (err) {
+          await api.removeFiles(attachments.map((a) => a.path))
+          throw err
+        }
+        return
+      }
       const questions =
         kind === 'exercicios'
           ? chosenForExercises
@@ -90,8 +113,8 @@ export function NewAssignmentForm({ onDone, onCancel }: { onDone: (id: string) =
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="ex.: Lista 3 · Estequiometria" required autoFocus />
       </label>
       <label className="field">
-        <span>Orientações (opcional)</span>
-        <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={3} maxLength={3000} />
+        <span>Orientações{task ? '' : ' (opcional)'}</span>
+        <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={task ? 5 : 3} maxLength={3000} />
       </label>
 
       <fieldset className="field">
@@ -103,16 +126,28 @@ export function NewAssignmentForm({ onDone, onCancel }: { onDone: (id: string) =
           <button type="button" role="radio" aria-checked={kind === 'simulado'} onClick={() => setKind('simulado')}>
             Simulado sorteado
           </button>
+          <button type="button" role="radio" aria-checked={task} onClick={() => setKind('tarefa')}>
+            Tarefa com arquivo ou link
+          </button>
         </div>
         <p className="field-help">
           {kind === 'exercicios'
-            ? 'Todos recebem as mesmas questões dos temas escolhidos. Você pode tirar as que não quiser.'
-            : 'O sistema sorteia as questões equilibrando os temas escolhidos. Todos recebem a mesma prova.'}
+            ? 'Questões da plataforma, com correção automática. Você pode tirar as que não quiser.'
+            : kind === 'simulado'
+              ? 'O sistema sorteia as questões equilibrando os temas. Todos recebem a mesma prova.'
+              : 'Anexe arquivos ou links. O aluno entrega arquivo, link ou comentário, e você dá a nota de 0 a 100.'}
         </p>
       </fieldset>
 
+      {task && (
+        <div className="field">
+          <span className="field-label">Arquivos e links</span>
+          <AttachPicker files={files} onFiles={setFiles} links={links} onLinks={setLinks} />
+        </div>
+      )}
+
       <fieldset className="field">
-        <legend>Temas</legend>
+        <legend>Temas{task ? ' (opcional)' : ''}</legend>
         <div className="topic-picker">
           {AREAS.map((area) => (
             <div key={area.id} className="topic-picker-area" data-area={area.id}>
@@ -179,8 +214,8 @@ export function NewAssignmentForm({ onDone, onCancel }: { onDone: (id: string) =
 
       {error && <ErrorNote>{error}</ErrorNote>}
       <div className="practice-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy || !title.trim() || total === 0}>
-          {busy ? 'Criando…' : `Criar atividade com ${total} ${total === 1 ? 'questão' : 'questões'}`}
+        <button type="submit" className="btn btn-primary" disabled={busy || !title.trim() || (!task && total === 0)}>
+          {busy ? 'Criando…' : task ? 'Criar tarefa' : `Criar atividade com ${total} ${total === 1 ? 'questão' : 'questões'}`}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>
           Cancelar
@@ -196,16 +231,21 @@ function AssignmentRow({ a }: { a: Assignment }) {
   const mine = subs.find((s) => s.student_id === me)
   const status = statusOf(a, mine)
   const topics = a.topic_ids.map((id) => TOPIC_BY_ID.get(id)?.title).filter(Boolean)
+  const task = a.kind === 'tarefa'
+  const files = (a.attachments?.length ?? 0) + (a.links?.length ?? 0)
+  const what = task ? (files ? `Tarefa · ${files} ${files === 1 ? 'anexo' : 'anexos'}` : 'Tarefa') : `${a.question_ids.length} questões`
   return (
     <li>
       <Link to={`/turmas/${cls.id}/atividades/${a.id}`} className="assignment-row">
         <span className="assignment-icon" aria-hidden="true">
-          <Icon name="clipboard" size={22} />
+          <Icon name={task ? 'paperclip' : 'clipboard'} size={22} />
         </span>
         <span className="assignment-main">
           <span className="assignment-title">{a.title}</span>
           <span className="muted">
-            {a.question_ids.length} questões · {topics.slice(0, 3).join(', ')}
+            {what}
+            {topics.length > 0 && ' · '}
+            {topics.slice(0, 3).join(', ')}
             {topics.length > 3 && ` e mais ${topics.length - 3}`}
           </span>
         </span>
@@ -219,8 +259,8 @@ function AssignmentRow({ a }: { a: Assignment }) {
           </span>
         ) : (
           <span className={`status status-${status}`}>
-            {mine ? `${mine.score}%` : STATUS_LABEL[status]}
-            {mine && <span className="visually-hidden"> de acerto, {STATUS_LABEL[status].toLowerCase()}</span>}
+            {mine ? (mine.score === null ? 'Aguardando nota' : `${mine.score}%`) : STATUS_LABEL[status]}
+            {mine && mine.score !== null && <span className="visually-hidden"> de nota, {STATUS_LABEL[status].toLowerCase()}</span>}
           </span>
         )}
       </Link>
@@ -266,7 +306,7 @@ export function AssignmentsTab({ onCreated }: { onCreated: (id: string) => void 
           <div className="empty-body">
             <p>
               {isTeacher
-                ? 'Monte uma lista com as questões da plataforma. A correção é automática e as notas aparecem no Painel.'
+                ? 'Monte uma lista com as questões da plataforma ou passe uma tarefa com arquivo ou link.'
                 : 'Quando o professor passar uma atividade, ela aparece aqui com o prazo.'}
             </p>
           </div>
