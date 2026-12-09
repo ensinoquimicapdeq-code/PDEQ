@@ -36,6 +36,8 @@ function ScrollToTop() {
   return null
 }
 
+
+const SUAP_URL = 'https://suap.ifma.edu.br/'
 export function Logo() {
   return (
     <Link to="/" className="logo" aria-label="PDEQ, página inicial">
@@ -84,6 +86,9 @@ export function Layout() {
             ))}
           </nav>
           <div className="header-tools">
+            <a href={SUAP_URL} className="header-suap" target="_blank" rel="noopener noreferrer" title="Abrir o SUAP do IFMA em nova aba">
+              SUAP <Icon name="external" size={15} />
+            </a>
             {member && (
               <NavLink to="/desempenho" className="header-shortcut" aria-label="Meu desempenho">
                 <Icon name="chart" />

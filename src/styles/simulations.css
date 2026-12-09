@@ -31,7 +31,7 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.eq-coef { color: var(--cobalt); margin-right: 0.12em; }
+.eq-coef { color: var(--primary); margin-right: 0.12em; }
 .eq-op,
 .eq-arrow { color: var(--ink-faint); font-weight: 700; }
 .eq-arrow { color: var(--ink); }
@@ -39,7 +39,7 @@
 /* ---- massa molar ---- */
 .mm-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
 .mm-formula { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 1.5rem + 2vw, 3rem); line-height: 1; }
-.mm-total .mono { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.8rem); color: var(--cobalt); }
+.mm-total .mono { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.8rem); color: var(--primary); }
 .mm-convert {
   display: grid;
   gap: 0.6rem;
@@ -133,7 +133,7 @@
   justify-items: center;
   aspect-ratio: 1;
   padding: 2px;
-  border: 1px solid rgb(20 33 61 / 0.35);
+  border: 1px solid rgb(26 43 34 / 0.35);
   border-radius: 3px;
   background: var(--cat);
   color: var(--ink);

@@ -1,5 +1,14 @@
 import { Link } from 'react-router-dom'
+import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/ui'
+
+const GUIDE: Array<{ title: string; text: string; where: string; to: string }> = [
+  { title: 'Crie sua conta', text: 'Em Criar conta, no campo Turma, escolha “Sou professor(a)”.', where: 'Entrar', to: '/entrar' },
+  { title: 'Crie a turma', text: 'Em Turmas, toque em Criar turma. O código aparece na capa: é só copiar e mandar para a turma.', where: 'Turmas', to: '/turmas' },
+  { title: 'Publique no mural', text: 'Na aba Mural, escreva um aviso ou anexe um material (PDF, slides, link). Dá para fixar no topo.', where: 'Turmas', to: '/turmas' },
+  { title: 'Passe uma atividade', text: 'Na aba Atividades, toque em Nova atividade, escolha as questões e o prazo. A correção é automática.', where: 'Turmas', to: '/turmas' },
+  { title: 'Acompanhe a turma', text: 'Na aba Painel, veja notas, acertos por tema e quem precisa de atenção. Baixe a planilha para o diário.', where: 'Turmas', to: '/turmas' },
+]
 
 const STRATEGIES = [
   {
@@ -46,8 +55,25 @@ export default function TeachersPage() {
       <PageHeader
         eyebrow="Para professores"
         title="Como usar a plataforma nas aulas"
-        lead="A plataforma complementa as aulas presenciais. Abaixo, quatro formas de integrar os recursos ao planejamento das disciplinas técnicas de Química."
+        lead="Guia rápido para começar em cinco passos, e ideias para usar nas aulas."
       />
+
+      <section className="block" aria-labelledby="guia">
+        <h2 className="block-title" id="guia">
+          Guia rápido
+        </h2>
+        <ol className="guide-steps">
+          {GUIDE.map((g) => (
+            <li key={g.title} className="guide-step">
+              <h3>{g.title}</h3>
+              <p>{g.text}</p>
+              <Link to={g.to} className="btn-text">
+                {g.where} <Icon name="arrowRight" size={14} />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <section className="block">
         <h2 className="block-title">O que a turma encontra</h2>

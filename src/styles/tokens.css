@@ -1,19 +1,31 @@
 /*
  * Tokens do PDEQ.
  * Fundo: liso e claro (o quadriculado de antes cansava a vista).
+ * Marca: cores do IFMA na proporção 55/30/15 (verde, branco, vermelho). O verde e o vermelho
+ * "de bandeira" ficam nas faixas e superfícies grandes; textos e botões usam tons mais escuros, com contraste AA.
  * Cores das áreas: faixas do indicador universal de pH.
  * Tipos: Big Shoulders Display (etiqueta de reagente), Atkinson Hyperlegible (leitura),
  * IBM Plex Mono (números e fórmulas).
  */
 :root {
-  --paper: #edf1f3;
+  --paper: #f2f5f3;
   --surface: #ffffff;
-  --surface-2: #f6f8fa;
-  --ink: #14213d;
-  --ink-soft: #4a5675;
-  --ink-faint: #7d879e;
-  --line: #d3dae2;
-  --line-strong: #b5c0cd;
+  --surface-2: #f5f8f6;
+  --ink: #1a2b22;
+  --ink-soft: #4b5a51;
+  --ink-faint: #6f7c75;
+  --line: #d5ddd8;
+  --line-strong: #b3c0b8;
+
+  /* IFMA */
+  --if-green: #32a041;
+  --if-red: #c8191e;
+  --primary: #1f7a35;
+  --primary-deep: #155a27;
+  --primary-wash: #e2f2e5;
+  --accent: #c8191e;
+  --accent-deep: #9c1318;
+  --accent-wash: #fbe4e4;
 
   --cobalt: #2443c9;
   --cobalt-deep: #18309a;
@@ -27,7 +39,7 @@
   --violet: #6e44c9;
   --violet-ink: #52309f;
   --violet-wash: #ece5fa;
-  --acid: #c9363e;
+  --acid: #c8191e;
   --acid-wash: #fbe3e4;
 
   --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
@@ -43,7 +55,7 @@
 
   --radius: 6px;
   --radius-lg: 10px;
-  --shadow: 0 1px 0 rgb(20 33 61 / 0.06), 0 6px 18px -10px rgb(20 33 61 / 0.25);
+  --shadow: 0 1px 0 rgb(26 43 34 / 0.06), 0 6px 18px -10px rgb(26 43 34 / 0.25);
   --page: min(1180px, 100% - 2.5rem);
   --header-h: 64px;
   --tabbar-h: 0px;

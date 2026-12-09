@@ -4,9 +4,17 @@
   top: 0;
   z-index: 20;
   height: var(--header-h);
-  background: rgb(237 241 243 / 0.88);
+  background: rgb(242 245 243 / 0.88);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
+}
+/* Faixa do IFMA no pé do cabeçalho: verde com o toque de vermelho */
+.site-header::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -4px 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--if-green) 0 85%, var(--if-red) 85%);
 }
 
 .site-header-inner {
@@ -57,7 +65,7 @@
   font-size: 0.95rem;
   border-radius: var(--radius);
 }
-.top-nav-link:hover { color: var(--ink); background: rgb(20 33 61 / 0.05); }
+.top-nav-link:hover { color: var(--ink); background: rgb(26 43 34 / 0.05); }
 .top-nav-link.active { color: var(--ink); }
 .top-nav-link.active::after {
   content: '';
@@ -67,7 +75,7 @@
   bottom: -2px;
   height: 3px;
   border-radius: 2px;
-  background: var(--cobalt);
+  background: var(--accent);
 }
 
 /* Atalho para o desempenho quando o menu não tem espaço para ele. */
@@ -79,8 +87,8 @@
   border-radius: var(--radius);
   color: var(--ink-soft);
 }
-.header-shortcut:hover { color: var(--ink); background: rgb(20 33 61 / 0.05); }
-.header-shortcut.active { color: var(--cobalt); }
+.header-shortcut:hover { color: var(--ink); background: rgb(26 43 34 / 0.05); }
+.header-shortcut.active { color: var(--primary); }
 
 /* Atalho de desempenho e Entrar / Sair, à direita do menu */
 .header-tools { display: flex; align-items: center; gap: 0.25rem; }
@@ -100,7 +108,22 @@
   font-size: 0.95rem;
   cursor: pointer;
 }
-.header-signout:hover { color: var(--ink); background: rgb(20 33 61 / 0.05); }
+.header-suap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1.5px solid var(--primary);
+  border-radius: 999px;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+.header-suap:hover { background: var(--primary); color: #fff; }
+.header-signout:hover { color: var(--ink); background: rgb(26 43 34 / 0.05); }
 
 @media (max-width: 1080px) {
   .logo-sub { display: none; }
@@ -132,8 +155,9 @@
 
 /* ---------- rodapé ---------- */
 .site-footer {
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+  border-top: 4px solid var(--if-red);
+  background: var(--primary-deep);
+  color: #fff;
   padding-bottom: var(--tabbar-h);
 }
 .site-footer-inner {
@@ -151,9 +175,11 @@
   font-size: 1.4rem;
   letter-spacing: 0.06em;
 }
-.footer-text { max-width: 52ch; color: var(--ink-soft); font-size: var(--step--1); }
+.footer-text { max-width: 52ch; color: rgb(255 255 255 / 0.82); font-size: var(--step--1); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: flex-start; }
-.footer-links a { font-weight: 700; color: var(--ink); }
+.footer-links a { font-weight: 700; color: #fff; }
+.footer-links a:hover { color: #fff; text-decoration-thickness: 2px; }
+.site-footer :focus-visible { outline-color: #fff; }
 
 /* ---------- barra de abas (celular) ---------- */
 .tab-bar { display: none; }
@@ -173,7 +199,7 @@
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface);
     border-top: 1px solid var(--line);
-    box-shadow: 0 -8px 20px -16px rgb(20 33 61 / 0.4);
+    box-shadow: 0 -8px 20px -16px rgb(26 43 34 / 0.4);
   }
 
   .tab-bar-link {
@@ -188,7 +214,7 @@
     position: relative;
   }
   .tab-bar-guest { grid-template-columns: repeat(2, 1fr); }
-  .tab-bar-link.active { color: var(--cobalt); }
+  .tab-bar-link.active { color: var(--primary); }
   .tab-bar-link.active::before {
     content: '';
     position: absolute;
@@ -196,7 +222,7 @@
     width: 28px;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    background: var(--cobalt);
+    background: var(--primary);
   }
 
   .site-main { padding-bottom: calc(var(--tabbar-h) + 2.5rem); }

@@ -10,7 +10,7 @@
 }
 
 .hero h1 { text-transform: uppercase; }
-.hero-accent { color: var(--cobalt); }
+.hero-accent { color: var(--primary); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
 .hero-note { margin-top: 1.5rem; font-size: 0.8rem; color: var(--ink-faint); }
 
@@ -82,14 +82,14 @@
   background: none;
   color: var(--ink);
 }
-.stepper button:hover:not(:disabled) { background: var(--cobalt-wash); color: var(--cobalt); }
+.stepper button:hover:not(:disabled) { background: var(--primary-wash); color: var(--primary); }
 .stepper button:disabled { color: var(--line-strong); cursor: not-allowed; }
 .coef {
   text-align: center;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.35rem;
-  color: var(--cobalt);
+  color: var(--primary);
 }
 
 .tally { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
@@ -215,13 +215,14 @@
   flex-wrap: wrap;
   margin-top: clamp(2.5rem, 6vw, 4.5rem);
   padding: clamp(1.5rem, 4vw, 2.5rem);
-  background: var(--ink);
+  background: var(--primary);
   color: #fff;
   border-radius: var(--radius-lg);
 }
 .exam-strip h2 { font-size: var(--step-3); text-transform: uppercase; margin-bottom: 0.6rem; }
-.exam-strip p { color: rgb(255 255 255 / 0.78); max-width: 56ch; }
-.exam-strip .btn-primary { box-shadow: 3px 3px 0 #fff; }
+.exam-strip p { color: rgb(255 255 255 / 0.88); max-width: 56ch; }
+.exam-strip .btn-primary { background: #fff; border-color: #fff; color: var(--primary-deep); box-shadow: 3px 3px 0 var(--if-red); }
+.exam-strip .btn-primary:hover:not(:disabled) { color: var(--primary-deep); box-shadow: 4px 4px 0 var(--if-red); }
 
 /* =========================================================
    Conteúdos
@@ -397,7 +398,7 @@
   background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: var(--radius-lg);
-  box-shadow: 8px 8px 0 var(--area, var(--cobalt));
+  box-shadow: 8px 8px 0 var(--area, var(--primary));
   display: grid;
   gap: 1rem;
   justify-items: start;
@@ -457,7 +458,7 @@
   font-size: 0.85rem;
   color: var(--ink-soft);
 }
-.exam-map-item.is-done { background: var(--cobalt-wash); border-color: var(--cobalt); color: var(--cobalt-deep); }
+.exam-map-item.is-done { background: var(--primary-wash); border-color: var(--primary); color: var(--primary-deep); }
 .exam-map-item[aria-current='step'] { border: 2px solid var(--ink); color: var(--ink); font-weight: 500; }
 .exam-finish { margin-top: 1rem; }
 
@@ -534,8 +535,40 @@
 .prose-page .block p { max-width: 70ch; }
 
 .plain-list { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; max-width: 72ch; }
-.plain-list.numbered li::marker { font-family: var(--font-mono); color: var(--cobalt); }
+.plain-list.numbered li::marker { font-family: var(--font-mono); color: var(--primary); }
 
+/* Guia rápido do professor: os passos são uma sequência de verdade, por isso numerados */
+.guide-steps {
+  list-style: none;
+  counter-reset: passo;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 1rem;
+}
+.guide-step {
+  counter-increment: passo;
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 1.1rem 1.1rem 1rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-top: 5px solid var(--primary);
+  border-radius: var(--radius-lg);
+}
+.guide-step::before {
+  content: counter(passo);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--accent);
+}
+.guide-step h3 { font-size: 1.1rem; }
+.guide-step p { color: var(--ink-soft); font-size: 0.95rem; }
+.guide-step .btn-text { margin-top: auto; justify-self: start; }
 .strategy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .strategy {
   padding: 1.25rem;
@@ -543,7 +576,7 @@
   border: 2px solid var(--ink);
   border-radius: var(--radius-lg);
 }
-.strategy-when { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cobalt); }
+.strategy-when { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary); }
 .strategy h3 { font-size: 1.7rem; text-transform: uppercase; margin: 0.35rem 0 0.75rem; }
 .strategy ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; color: var(--ink-soft); }
 

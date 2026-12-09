@@ -42,6 +42,9 @@ function MyClasses() {
           <button type="button" className="btn btn-ghost" aria-expanded={panel === 'create'} onClick={() => toggle('create')}>
             <Icon name="plus" size={18} /> Criar turma
           </button>
+          <Link to="/professores" className="btn-text">
+            Guia do professor
+          </Link>
         </div>
       </div>
 

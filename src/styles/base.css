@@ -18,7 +18,7 @@ body {
   line-height: 1.6;
   /* Fundo liso e calmo: só um leve clarão no topo, sem textura que canse a vista. */
   background-color: var(--paper);
-  background-image: radial-gradient(120% 60rem at 50% -10rem, #f7f9fb 0%, var(--paper) 70%);
+  background-image: radial-gradient(120% 60rem at 50% -10rem, #fbfcfb 0%, var(--paper) 70%);
   background-repeat: no-repeat;
 }
 
@@ -37,8 +37,8 @@ h3 { font-size: var(--step-2); }
 
 p { margin: 0; text-wrap: pretty; }
 
-a { color: var(--cobalt); text-underline-offset: 0.18em; }
-a:hover { color: var(--cobalt-deep); }
+a { color: var(--primary); text-underline-offset: 0.18em; }
+a:hover { color: var(--primary-deep); }
 
 img, svg { display: block; max-width: 100%; }
 
@@ -50,7 +50,7 @@ button, input, select, textarea {
 button { cursor: pointer; }
 
 :focus-visible {
-  outline: 3px solid var(--cobalt);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
   border-radius: 3px;
 }

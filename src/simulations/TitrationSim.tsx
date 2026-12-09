@@ -162,7 +162,7 @@ export default function TitrationSim() {
           {veq <= MAX_BASE && (
             <line x1={(veq / MAX_BASE) * 300} x2={(veq / MAX_BASE) * 300} y1="0" y2="200" stroke="var(--amber)" strokeDasharray="3 3" />
           )}
-          <polyline points={curve} fill="none" stroke="var(--cobalt)" strokeWidth="2.5" />
+          <polyline points={curve} fill="none" stroke="var(--primary)" strokeWidth="2.5" />
           <circle cx={(added / MAX_BASE) * 300} cy={200 - (pH / 14) * 200} r="6" fill={color} stroke="var(--ink)" strokeWidth="2" />
         </svg>
         <figcaption>
