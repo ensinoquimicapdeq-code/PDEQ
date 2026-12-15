@@ -169,6 +169,37 @@ export interface NewAssignment {
   allow_late: boolean
 }
 
+export interface Lesson {
+  id: string
+  class_id: string
+  /** aula: o professor pede; semana: opinião da semana, criada no primeiro voto */
+  kind: 'aula' | 'semana'
+  title: string
+  /** AAAA-MM-DD (na semana, a segunda-feira) */
+  held_on: string
+  closes_at: string
+  created_at: string
+}
+
+export type Ratings = Record<string, number>
+
+/** Resumo anônimo. Com menos de 3 respostas, só a contagem (o resto vem null). */
+export interface LessonResults {
+  responses: number
+  students: number
+  averages: Record<string, number> | null
+  /** Quantos deram 1, 2, 3, 4 e 5 em cada item */
+  distribution: Record<string, number[]> | null
+  comments: string[] | null
+}
+
+export interface TeacherNotes {
+  self_ratings: Ratings
+  class_ratings: Ratings
+  note: string
+  updated_at?: string
+}
+
 export interface Feed {
   posts: Post[]
   comments: Comment[]
@@ -220,4 +251,15 @@ export interface ClassroomApi {
   /** Aluno desfaz o envio de uma tarefa ainda sem nota. */
   cancelTask(submissionId: string): Promise<void>
   gradeTask(submissionId: string, score: number, feedback: string): Promise<void>
+
+  lessons(classId: string): Promise<Lesson[]>
+  /** Ids das avaliações que eu já respondi (só os meus votos; as respostas são anônimas). */
+  myLessonVotes(classId: string): Promise<string[]>
+  createLesson(classId: string, title: string, heldOn: string): Promise<Lesson>
+  deleteLesson(lessonId: string): Promise<void>
+  rateLesson(lessonId: string, ratings: Ratings, comment: string): Promise<void>
+  rateWeek(classId: string, ratings: Ratings, comment: string): Promise<void>
+  lessonResults(lessonId: string): Promise<LessonResults>
+  teacherNotes(lessonId: string): Promise<TeacherNotes | null>
+  saveTeacherNotes(lessonId: string, notes: TeacherNotes): Promise<void>
 }

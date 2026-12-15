@@ -9,12 +9,17 @@ import type {
   ClassroomApi,
   ClassRoom,
   Comment,
+  Lesson,
+  LessonResults,
   Person,
   Post,
   PostReaction,
+  Ratings,
   Role,
   Submission,
+  TeacherNotes,
 } from './types'
+import { isoDate, weekStart } from './lessons'
 
 export const DEMO_USERS = [
   { id: 'u-prof', full_name: 'Prof.ª Helena Duarte', email: 'helena@exemplo.edu.br' },
@@ -43,6 +48,11 @@ interface Store {
   assignments: Assignment[]
   keys: Record<string, Record<string, number>>
   submissions: Submission[]
+  lessons: Lesson[]
+  /** Quem votou, separado do que respondeu, como no banco */
+  votes: Array<{ lesson_id: string; student_id: string }>
+  feedback: Array<{ lesson_id: string; ratings: Ratings; comment: string }>
+  notes: Record<string, TeacherNotes>
 }
 
 function seed(): Store {
@@ -68,7 +78,37 @@ function seed(): Store {
     submitted_at: ago(hoursAgo),
   })
 
+  const day = (offset: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + offset)
+    return d
+  }
+  const lastWeek = weekStart(day(-7))
+  const lessonSeed = {
+    lessons: [
+      { id: 'l-1', class_id: cid, kind: 'aula', title: 'Aula de estequiometria', held_on: isoDate(day(-2)), closes_at: ahead(24 * 5), created_at: ago(48) },
+      {
+        id: 'l-0', class_id: cid, kind: 'semana', title: `Semana de ${lastWeek.slice(8, 10)}/${lastWeek.slice(5, 7)}`, held_on: lastWeek,
+        closes_at: ago(1), created_at: ago(24 * 7),
+      },
+    ] satisfies Lesson[],
+    votes: ['u-bruno', 'u-carla', 'u-davi'].flatMap((st) => [
+      { lesson_id: 'l-1', student_id: st },
+      { lesson_id: 'l-0', student_id: st },
+    ]),
+    feedback: [
+      { lesson_id: 'l-1', ratings: { clareza: 4, interesse: 5, ritmo: 3 }, comment: 'Os exemplos do laboratório ajudaram muito.' },
+      { lesson_id: 'l-1', ratings: { clareza: 3, interesse: 4, ritmo: 2 }, comment: 'A parte de reagente limitante foi rápida demais.' },
+      { lesson_id: 'l-1', ratings: { clareza: 5, interesse: 4, ritmo: 4 }, comment: '' },
+      { lesson_id: 'l-0', ratings: { geral: 4 }, comment: 'Mais exercícios resolvidos no quadro.' },
+      { lesson_id: 'l-0', ratings: { geral: 5 }, comment: '' },
+      { lesson_id: 'l-0', ratings: { geral: 3 }, comment: 'Semana puxada com as provas de outras matérias.' },
+    ] as Store['feedback'],
+    notes: {} as Record<string, TeacherNotes>,
+  }
+
   return {
+    ...lessonSeed,
     classes: [
       {
         id: cid,
@@ -423,6 +463,97 @@ export function createDemoApi(me: () => string): ClassroomApi {
       if (s.graded_at) throw new Error('O professor já avaliou esta entrega; ela não pode mais ser desfeita.')
       store.submissions = store.submissions.filter((x) => x.id !== submissionId)
       notify(s.class_id)
+    },
+
+    async lessons(classId) {
+      await wait()
+      if (!roleIn(classId)) throw new Error('Você não tem permissão para fazer isso nesta turma.')
+      return store.lessons.filter((l) => l.class_id === classId).sort((a, b) => b.held_on.localeCompare(a.held_on))
+    },
+
+    async myLessonVotes(classId) {
+      const ids = new Set(store.lessons.filter((l) => l.class_id === classId).map((l) => l.id))
+      return store.votes.filter((v) => v.student_id === me() && ids.has(v.lesson_id)).map((v) => v.lesson_id)
+    },
+
+    async createLesson(classId, title, heldOn) {
+      requireTeacher(classId)
+      await wait()
+      const l: Lesson = {
+        id: newId('l'), class_id: classId, kind: 'aula', title: title.trim(), held_on: heldOn,
+        closes_at: ahead(24 * 7), created_at: new Date().toISOString(),
+      }
+      store.lessons.push(l)
+      notify(classId)
+      return l
+    },
+
+    async deleteLesson(lessonId) {
+      const l = store.lessons.find((x) => x.id === lessonId)!
+      requireTeacher(l.class_id)
+      store.lessons = store.lessons.filter((x) => x.id !== lessonId)
+      store.votes = store.votes.filter((v) => v.lesson_id !== lessonId)
+      store.feedback = store.feedback.filter((f) => f.lesson_id !== lessonId)
+      notify(l.class_id)
+    },
+
+    async rateLesson(lessonId, ratings, comment) {
+      await wait()
+      const l = store.lessons.find((x) => x.id === lessonId)!
+      if (roleIn(l.class_id) !== 'student') throw new Error('Só estudantes da turma avaliam a aula.')
+      if (Date.now() > Date.parse(l.closes_at)) throw new Error('A avaliação desta aula já foi encerrada.')
+      if (store.votes.some((v) => v.lesson_id === lessonId && v.student_id === me())) throw new Error('Você já respondeu esta avaliação.')
+      store.votes.push({ lesson_id: lessonId, student_id: me() })
+      store.feedback.push({ lesson_id: lessonId, ratings, comment: comment.trim().slice(0, 1000) })
+      notify(l.class_id)
+    },
+
+    async rateWeek(classId, ratings, comment) {
+      if (roleIn(classId) !== 'student') throw new Error('Só estudantes da turma dão a opinião da semana.')
+      const monday = weekStart(new Date())
+      let l = store.lessons.find((x) => x.class_id === classId && x.kind === 'semana' && x.held_on === monday)
+      if (!l) {
+        const end = new Date(`${monday}T00:00:00`)
+        end.setDate(end.getDate() + 7)
+        l = {
+          id: newId('l'), class_id: classId, kind: 'semana', title: `Semana de ${monday.slice(8, 10)}/${monday.slice(5, 7)}`,
+          held_on: monday, closes_at: end.toISOString(), created_at: new Date().toISOString(),
+        }
+        store.lessons.push(l)
+      }
+      await this.rateLesson(l.id, ratings, comment)
+    },
+
+    async lessonResults(lessonId): Promise<LessonResults> {
+      await wait()
+      const l = store.lessons.find((x) => x.id === lessonId)!
+      requireTeacher(l.class_id)
+      const rows = store.feedback.filter((f) => f.lesson_id === lessonId)
+      const students = store.members.filter((m) => m.class_id === l.class_id && m.role === 'student').length
+      if (rows.length < 3) return { responses: rows.length, students, averages: null, distribution: null, comments: null }
+      const keys = [...new Set(rows.flatMap((r) => Object.keys(r.ratings)))]
+      const averages: Record<string, number> = {}
+      const distribution: Record<string, number[]> = {}
+      for (const k of keys) {
+        const vals = rows.map((r) => r.ratings[k]).filter((v): v is number => typeof v === 'number')
+        averages[k] = Math.round((10 * vals.reduce((t, v) => t + v, 0)) / vals.length) / 10
+        distribution[k] = [1, 2, 3, 4, 5].map((n) => vals.filter((v) => v === n).length)
+      }
+      const comments = rows.map((r) => r.comment).filter(Boolean).sort((a, b) => a.localeCompare(b))
+      return { responses: rows.length, students, averages, distribution, comments }
+    },
+
+    async teacherNotes(lessonId) {
+      const l = store.lessons.find((x) => x.id === lessonId)!
+      requireTeacher(l.class_id)
+      return store.notes[lessonId] ?? null
+    },
+
+    async saveTeacherNotes(lessonId, n) {
+      const l = store.lessons.find((x) => x.id === lessonId)!
+      requireTeacher(l.class_id)
+      await wait()
+      store.notes[lessonId] = { ...n, updated_at: new Date().toISOString() }
     },
 
     async gradeTask(submissionId, score, feedback) {

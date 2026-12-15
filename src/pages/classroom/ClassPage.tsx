@@ -7,16 +7,19 @@ import { DashboardTab } from '../../classroom/Dashboard'
 import { FeedTab } from '../../classroom/Feed'
 import { MaterialsTab } from '../../classroom/Materials'
 import { PeopleTab } from '../../classroom/People'
+import { ReviewsTab } from '../../classroom/Reviews'
+import { pendingFor } from '../../classroom/lessons'
 import { CopyButton } from '../../classroom/ui'
 import { classColor } from '../../classroom/theme'
 import { ClassShell } from './ClassShell'
 
-type TabId = 'mural' | 'atividades' | 'materiais' | 'pessoas' | 'painel'
+type TabId = 'mural' | 'atividades' | 'materiais' | 'avaliacao' | 'pessoas' | 'painel'
 
 const TABS: Array<{ id: TabId; label: string; icon: IconName; teacherOnly?: boolean }> = [
   { id: 'mural', label: 'Mural', icon: 'megaphone' },
   { id: 'atividades', label: 'Atividades', icon: 'clipboard' },
   { id: 'materiais', label: 'Materiais', icon: 'book' },
+  { id: 'avaliacao', label: 'Avaliação', icon: 'star' },
   { id: 'pessoas', label: 'Pessoas', icon: 'users' },
   { id: 'painel', label: 'Painel', icon: 'chart', teacherOnly: true },
 ]
@@ -30,7 +33,7 @@ export default function ClassPage() {
 }
 
 function ClassView() {
-  const { cls, isTeacher, assignments, submissions, me } = useClass()
+  const { cls, isTeacher, assignments, submissions, me, lessons, myVotes } = useClass()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [now] = useState(() => Date.now())
@@ -43,6 +46,7 @@ function ClassView() {
     : assignments.filter(
         (a) => !submissions.some((s) => s.assignment_id === a.id && s.student_id === me) && (!a.due_at || a.allow_late || Date.parse(a.due_at) > now),
       ).length
+  const toReview = isTeacher || !lessons ? 0 : pendingFor(lessons, myVotes, now).count
 
   return (
     <div className="page class-page" style={{ '--class-color': classColor(cls.id) } as CSSProperties}>
@@ -81,6 +85,11 @@ function ClassView() {
                   {pending}
                 </span>
               )}
+              {t.id === 'avaliacao' && toReview > 0 && (
+                <span className="tab-count mono" aria-label={`${toReview} para responder`}>
+                  {toReview}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -89,6 +98,7 @@ function ClassView() {
       {tab === 'mural' && <FeedTab />}
       {tab === 'atividades' && <AssignmentsTab onCreated={(id) => navigate(`/turmas/${cls.id}/atividades/${id}`)} />}
       {tab === 'materiais' && <MaterialsTab />}
+      {tab === 'avaliacao' && <ReviewsTab />}
       {tab === 'pessoas' && <PeopleTab />}
       {tab === 'painel' && <DashboardTab />}
     </div>

@@ -28,8 +28,10 @@ Não use a chave `service_role` / `secret` no site. Ela ignora todas as regras.
 5. Faça o mesmo com [`supabase/migrations/0004_tarefas.sql`](../supabase/migrations/0004_tarefas.sql).
    Ele permite a "Tarefa com arquivo ou link": o professor anexa arquivos e links, o estudante entrega arquivo, link
    ou comentário, e o professor dá a nota.
+6. Faça o mesmo com [`supabase/migrations/0005_avaliacoes.sql`](../supabase/migrations/0005_avaliacoes.sql).
+   Ele cria a avaliação anônima da aula, a opinião da semana e a autoavaliação do professor.
 
-Os quatro arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
+Os cinco arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
 (`npm run test:db`).
 
 ## 3. Ligar o cadastro com e-mail e senha

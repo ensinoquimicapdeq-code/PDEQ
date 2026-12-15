@@ -4,6 +4,9 @@ import type {
   Attachment,
   ClassroomApi,
   ClassRoom,
+  Lesson,
+  LessonResults,
+  TeacherNotes,
   Comment,
   MyClass,
   Post,
@@ -21,6 +24,8 @@ function friendly(error: PostgrestError | { message: string }): Error {
   if (/JWT|not authenticated|Auth session missing/i.test(msg)) return new Error('Sua sessão expirou. Entre de novo.')
   if (/row-level security|permission denied/i.test(msg)) return new Error('Você não tem permissão para fazer isso nesta turma.')
   if (/duplicate key.*submissions/i.test(msg)) return new Error('Você já entregou esta atividade.')
+  if (/lesson|submit_week_feedback/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
+    return new Error('O servidor ainda não tem a avaliação das aulas. Quem administra o site precisa rodar a migração 0005 no Supabase.')
   if (/create_task|grade_task|column .*(note|links|attachments|feedback|graded_at)/i.test(msg))
     return new Error('O servidor ainda não tem as tarefas com arquivo. Quem administra o site precisa rodar a migração 0004 no Supabase.')
   if (/Failed to fetch|NetworkError/i.test(msg)) return new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
@@ -266,6 +271,45 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
 
     async gradeTask(submissionId, score, feedback) {
       must(await sb.rpc('grade_task', { sid: submissionId, p_score: score, p_feedback: feedback }))
+    },
+
+    async lessons(classId) {
+      return must(await sb.from('lessons').select('*').eq('class_id', classId).order('held_on', { ascending: false })) as Lesson[]
+    },
+
+    async myLessonVotes(classId) {
+      const rows = must(
+        await sb.from('lesson_votes').select('lesson_id, lessons!inner(class_id)').eq('lessons.class_id', classId),
+      ) as Array<{ lesson_id: string }>
+      return rows.map((r) => r.lesson_id)
+    },
+
+    async createLesson(classId, title, heldOn) {
+      return must(await sb.rpc('create_lesson', { cid: classId, p_title: title, p_held_on: heldOn }).single()) as Lesson
+    },
+
+    async deleteLesson(lessonId) {
+      must(await sb.from('lessons').delete().eq('id', lessonId))
+    },
+
+    async rateLesson(lessonId, ratings, comment) {
+      must(await sb.rpc('submit_lesson_feedback', { lid: lessonId, p_ratings: ratings, p_comment: comment }))
+    },
+
+    async rateWeek(classId, ratings, comment) {
+      must(await sb.rpc('submit_week_feedback', { cid: classId, p_ratings: ratings, p_comment: comment }))
+    },
+
+    async lessonResults(lessonId) {
+      return must(await sb.rpc('lesson_results', { lid: lessonId })) as LessonResults
+    },
+
+    async teacherNotes(lessonId) {
+      return must(await sb.from('lesson_teacher_notes').select('*').eq('lesson_id', lessonId).maybeSingle()) as TeacherNotes | null
+    },
+
+    async saveTeacherNotes(lessonId, n) {
+      must(await sb.rpc('save_teacher_notes', { lid: lessonId, p_self: n.self_ratings, p_class: n.class_ratings, p_note: n.note }))
     },
   }
 }

@@ -36,6 +36,7 @@ await db.exec(readFileSync(`${dir}/0001_turmas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0002_materiais_storage.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0003_cadastro_email.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0004_tarefas.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0005_avaliacoes.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -242,6 +243,54 @@ const anaSub = (await as(U.ana, `insert into public.submissions (assignment_id, 
 ok((await as(U.ana, `delete from public.submissions where id = $1 returning id`, [anaSub.id])).rows.length === 1, 'aluna cancela envio de tarefa ainda sem nota')
 const autoMine = (await as(U.bia, `select id from public.submissions where assignment_id = $1`, [aid])).rows[0]
 ok((await as(U.bia, `delete from public.submissions where id = $1 returning id`, [autoMine.id])).rows.length === 0, 'aluna não apaga a entrega de uma lista')
+
+// --- avaliação da aula (anônima) ---
+const extra = { caio: '00000000-0000-0000-0000-0000000000c1', duda: '00000000-0000-0000-0000-0000000000c2' }
+for (const [name, id] of Object.entries(extra)) {
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, `${name}@exemplo.com`, { full_name: name }])
+  await as(id, `select public.join_class($1)`, [cls.code])
+}
+const lesson = (await as(U.prof, `select * from public.create_lesson($1, 'Aula de alcanos', null)`, [cls.id])).rows[0]
+ok(Boolean(lesson?.id) && lesson.kind === 'aula', 'professor pede avaliação da aula')
+ok(Boolean(await fails(U.ana, `select public.create_lesson($1, 'x', null)`, [cls.id])), 'aluna não cria avaliação')
+ok((await as(U.ana, `select * from public.lessons`)).rows.length === 1, 'aluna vê a avaliação pedida')
+ok((await as(U.intruso, `select * from public.lessons`)).rows.length === 0, 'intruso não vê')
+
+const rate = (u, r, c = '') => as(u, `select public.submit_lesson_feedback($1, $2::jsonb, $3)`, [lesson.id, JSON.stringify(r), c])
+ok(Boolean(await fails(U.ana, `select public.submit_lesson_feedback($1, '{"clareza":5}'::jsonb, '')`, [lesson.id])), 'avaliação incompleta é recusada')
+ok(Boolean(await fails(U.ana, `select public.submit_lesson_feedback($1, '{"clareza":9,"interesse":5,"ritmo":5}'::jsonb, '')`, [lesson.id])), 'nota fora de 1 a 5 é recusada')
+ok(Boolean(await fails(U.ana, `select public.submit_lesson_feedback($1, '{"clareza":5,"interesse":5,"ritmo":5,"extra":1}'::jsonb, '')`, [lesson.id])), 'item desconhecido é recusado')
+await rate(U.ana, { clareza: 5, interesse: 4, ritmo: 3 }, 'Gostei dos exemplos')
+ok(Boolean(await fails(U.ana, `select public.submit_lesson_feedback($1, '{"clareza":1,"interesse":1,"ritmo":1}'::jsonb, '')`, [lesson.id])), 'aluna vota uma vez só')
+ok(Boolean(await fails(U.prof, `select public.submit_lesson_feedback($1, '{"clareza":5,"interesse":5,"ritmo":5}'::jsonb, '')`, [lesson.id])), 'professor não avalia a própria aula como aluno')
+ok(Boolean(await fails(U.intruso, `select public.submit_lesson_feedback($1, '{"clareza":5,"interesse":5,"ritmo":5}'::jsonb, '')`, [lesson.id])), 'intruso não avalia')
+
+let res = (await as(U.prof, `select public.lesson_results($1) r`, [lesson.id])).rows[0].r
+ok(res.responses === 1 && res.averages === null && res.comments === null, 'com menos de 3 respostas o professor só vê a contagem')
+await rate(extra.caio, { clareza: 3, interesse: 4, ritmo: 2 })
+await rate(extra.duda, { clareza: 4, interesse: 4, ritmo: 4 }, 'Ritmo rápido')
+res = (await as(U.prof, `select public.lesson_results($1) r`, [lesson.id])).rows[0].r
+ok(res.responses === 3 && Number(res.averages.clareza) === 4 && res.distribution.ritmo[1] === 1 && res.comments.length === 2, `resumo com 3 respostas: clareza ${res.averages.clareza}, 2 comentários`)
+ok(Boolean(await fails(U.ana, `select public.lesson_results($1)`, [lesson.id])), 'aluna não vê o resumo')
+ok(Boolean(await fails(U.prof, `select * from public.lesson_feedback`)), 'ninguém lê as respostas direto')
+ok((await as(U.prof, `select * from public.lesson_votes`)).rows.length === 0, 'professor não vê quem votou')
+ok((await as(U.ana, `select * from public.lesson_votes`)).rows.length === 1, 'aluna vê só o próprio voto')
+const cols = (await db.query(`select column_name from information_schema.columns where table_name = 'lesson_feedback'`)).rows.map((r) => r.column_name)
+ok(!cols.some((c) => /student|user|author|_at$/.test(c)), 'resposta guardada sem aluno e sem horário')
+
+await as(U.prof, `select public.save_teacher_notes($1, '{"planejamento":4,"tempo":3}'::jsonb, '{"participacao":5}'::jsonb, 'Faltou tempo para os exercícios')`, [lesson.id])
+ok((await as(U.prof, `select * from public.lesson_teacher_notes`)).rows[0].note.startsWith('Faltou'), 'professor salva autoavaliação e avaliação da turma')
+ok((await as(U.ana, `select * from public.lesson_teacher_notes`)).rows.length === 0, 'aluna não lê a autoavaliação')
+ok(Boolean(await fails(U.prof, `select public.save_teacher_notes($1, '{"planejamento":7}'::jsonb, '{}'::jsonb, '')`, [lesson.id])), 'autoavaliação também só de 1 a 5')
+
+const week = (await as(U.ana, `select public.submit_week_feedback($1, '{"geral":4}'::jsonb, 'Semana boa') id`, [cls.id])).rows[0].id
+await as(extra.caio, `select public.submit_week_feedback($1, '{"geral":5}'::jsonb, '')`, [cls.id])
+const weeks = (await as(U.prof, `select * from public.lessons where kind = 'semana'`)).rows
+ok(weeks.length === 1 && weeks[0].id === week, 'opinião da semana cria uma rodada só por semana')
+ok(Boolean(await fails(U.ana, `select public.submit_week_feedback($1, '{"geral":1}'::jsonb, '')`, [cls.id])), 'uma opinião por semana')
+
+await db.query(`update public.lessons set closes_at = now() - interval '1 minute' where id = $1`, [lesson.id])
+ok(/encerrada/.test((await fails(U.bia, `select public.submit_lesson_feedback($1, '{"clareza":5,"interesse":5,"ritmo":5}'::jsonb, '')`, [lesson.id])) || ''), 'avaliação encerrada não recebe resposta')
 
 // --- saída e remoção ---
 ok(Boolean(await fails(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])) || (await as(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])).rows.length === 0, 'dono não sai da própria turma')

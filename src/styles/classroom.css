@@ -658,6 +658,106 @@
 .assignment-facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); font-family: var(--font-mono); }
 .assignment-facts dd { margin: 0; font-weight: 700; }
 .assignment-topics { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+/* ---------- avaliação da aula ---------- */
+.reviews { max-width: 820px; }
+.anon-note { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-soft); font-size: 0.95rem; }
+.anon-note svg { flex: none; color: var(--primary); }
+.review-card, .review-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-top: 5px solid var(--primary);
+  border-radius: var(--radius-lg);
+}
+.review-card > .btn { justify-self: start; }
+.review-card-head { display: grid; gap: 0.15rem; }
+.review-card-head h3 { font-family: var(--font-body); font-size: 1.15rem; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.review-card-head .muted { font-size: 0.9rem; }
+.review-done { display: flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1rem; border-radius: var(--radius); background: var(--primary-wash); color: var(--primary-deep); font-weight: 700; }
+.review-done-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; color: var(--ink-soft); }
+.review-done-list li { display: flex; align-items: center; gap: 0.4rem; }
+.review-done-list svg { color: var(--primary); flex: none; }
+
+.scale { border: 0; margin: 0; padding: 0; min-width: 0; }
+.scale legend { font-weight: 700; margin-bottom: 0.45rem; padding: 0; }
+.scale-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; max-width: 420px; }
+.scale-option {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 0.2rem 0.35rem;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+.scale-face { font-size: 1.6rem; line-height: 1; filter: grayscale(0.85); opacity: 0.75; transition: filter 0.15s, opacity 0.15s; }
+.scale-num { font-size: 0.75rem; color: var(--ink-faint); }
+.scale-option:hover { border-color: var(--primary); }
+.scale-option:hover .scale-face { filter: none; opacity: 1; }
+.scale-option[aria-checked='true'] { background: var(--primary-wash); border-color: var(--primary); transform: translateY(-2px); }
+.scale-option[aria-checked='true'] .scale-face { filter: none; opacity: 1; }
+.scale-option[aria-checked='true'] .scale-num { color: var(--primary-deep); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .scale-option { transition: none; } .scale-option[aria-checked='true'] { transform: none; } }
+
+.review-create .composer-row { align-items: end; }
+.lesson-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.lesson-item { background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: var(--radius-lg); overflow: hidden; }
+.lesson-item.is-open { border-color: var(--primary); }
+.lesson-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 58px;
+  padding: 0.6rem 1rem;
+  background: none;
+  border: 0;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lesson-head:hover { background: var(--surface-2); }
+.lesson-head > svg { flex: none; color: var(--ink-faint); }
+.lesson-kind { flex: none; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.lesson-kind-aula { background: var(--primary-wash); color: var(--primary-deep); }
+.lesson-kind-semana { background: var(--accent-wash); color: var(--accent-deep); }
+.lesson-title { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-date { flex: none; font-size: 0.9rem; }
+.lesson-detail { display: grid; gap: 1.1rem; padding: 0.4rem 1rem 1rem; border-top: 1px solid var(--line); }
+.lesson-count { font-size: 1.05rem; padding-top: 0.6rem; }
+.rating-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.rating-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1rem; align-items: baseline; }
+.rating-label { font-weight: 600; }
+.rating-avg { font-size: 1.3rem; font-weight: 600; color: var(--primary-deep); }
+.rating-avg small { font-size: 0.8rem; color: var(--ink-faint); }
+.rating-dist { grid-column: 1 / -1; display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+.rating-seg { flex-basis: 0; min-width: 0; }
+.rating-seg-1 { background: #c8191e; }
+.rating-seg-2 { background: #e8858a; }
+.rating-seg-3 { background: #c9d1cc; }
+.rating-seg-4 { background: #7cc08a; }
+.rating-seg-5 { background: #1f7a35; }
+.review-comments ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.review-comments li { padding: 0.6rem 0.9rem; background: var(--surface-2); border-radius: var(--radius); font-style: italic; }
+.notes-form { display: grid; gap: 1rem; padding: 1rem; background: var(--surface-2); border-radius: var(--radius); }
+.notes-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem 1.5rem; }
+.notes-cols > div { display: grid; gap: 0.8rem; align-content: start; }
+.notes-title { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; text-transform: uppercase; }
+.notes-form .scale-option { background: var(--surface); }
+.notes-save { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.notes-save .muted { font-size: 0.85rem; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+
+@media (max-width: 760px) {
+  .lesson-head { flex-wrap: wrap; gap: 0.4rem 0.6rem; }
+  .lesson-title { flex-basis: 100%; order: 3; white-space: normal; }
+}
+
 /* ---------- tarefas com arquivo ou link ---------- */
 .assignment-resources { max-width: 760px; margin: 0 0 2rem; }
 .assignment-instructions + .assignment-resources { margin-top: -1rem; }
