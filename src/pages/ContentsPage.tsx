@@ -1,7 +1,13 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Icon } from '../components/Icon'
+import { Molecule } from '../components/Molecule'
+import { DECKS } from '../content/flashcards'
 import { PageHeader, TopicLabel } from '../components/ui'
 import { AREAS, TOPICS, type AreaId } from '../content'
 import { useProgress } from '../services/progress-store'
+
+/** Ácido etanoico, do baralho de funções orgânicas */
+const STRIP_MOLECULE = DECKS.flatMap((d) => d.cards).find((c) => c.id === 'fo-acido')!.molecules![0]
 
 export default function ContentsPage() {
   const [progress] = useProgress()
@@ -39,6 +45,17 @@ export default function ContentsPage() {
           </button>
         ))}
       </div>
+
+      <Link to="/flashcards" className="flash-strip">
+        <span className="flash-strip-art" aria-hidden="true">
+          <Molecule data={STRIP_MOLECULE} size={0.7} />
+        </span>
+        <span className="flash-strip-text">
+          <strong>Flashcards de Orgânica</strong>
+          <span>Funções, cadeias, hibridização, isomeria e nomenclatura, com as estruturas desenhadas.</span>
+        </span>
+        <Icon name="arrowRight" />
+      </Link>
 
       {areas.map((area) => {
         const topics = TOPICS.filter((t) => t.area === area.id)

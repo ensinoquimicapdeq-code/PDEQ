@@ -5,6 +5,7 @@ import { ButtonLink, Meter, PageHeader } from '../components/ui'
 import { AREA_BY_ID, SIMULATION_BY_ID, TOPICS, TOPIC_BY_ID, questionsOf, type Block } from '../content'
 import { markStudied, masteryOf, unmarkStudied } from '../domain/progress'
 import { nowISO, useProgress } from '../services/progress-store'
+import { decksOfTopic } from '../content/flashcards'
 import NotFoundPage from './NotFoundPage'
 
 function BlockView({ block }: { block: Block }) {
@@ -192,6 +193,11 @@ export default function TopicPage() {
               <ButtonLink to={`/conteudos/${topic.id}/exercicios`} icon="arrowRight">
                 Começar exercícios
               </ButtonLink>
+              {decksOfTopic(topic.id).map((d) => (
+                <Link key={d.id} to={`/flashcards/${d.id}`} className="btn btn-ghost">
+                  <Icon name="star" size={18} /> Flashcards: {d.title}
+                </Link>
+              ))}
               <button
                 type="button"
                 className={`btn btn-ghost ${studied ? 'is-on' : ''}`}

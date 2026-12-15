@@ -1,0 +1,147 @@
+/* =========================================================
+   Flashcards
+   ========================================================= */
+.molecule { display: block; max-width: 100%; height: auto; overflow: visible; }
+.molecule-bond { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.molecule-label { font-family: var(--font-body); font-weight: 700; font-size: 22px; dominant-baseline: central; }
+.molecule-sub { font-size: 15px; }
+.molecule-mark { fill: #ffd76a; stroke: var(--amber); stroke-width: 2; }
+
+/* ---------- lista ---------- */
+.deck-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 1.1rem;
+}
+.deck-card {
+  display: grid;
+  grid-template-rows: 130px auto 1fr auto auto;
+  gap: 0.45rem;
+  height: 100%;
+  padding: 1rem 1.1rem 1.1rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-top: 5px solid var(--primary);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+.deck-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgb(26 43 34 / 0.12); color: var(--ink); }
+.deck-preview { display: grid; place-items: center; background: var(--surface-2); border-radius: var(--radius); overflow: hidden; }
+.deck-preview .molecule { max-height: 110px; width: auto; }
+.deck-title { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; text-transform: uppercase; line-height: 1; margin-top: 0.3rem; }
+.deck-blurb { color: var(--ink-soft); font-size: 0.95rem; }
+.deck-meter { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.deck-meter > span { display: block; height: 100%; background: var(--primary); }
+.deck-count { font-size: 0.8rem; color: var(--ink-faint); }
+.deck-note { margin-top: 1.5rem; font-size: 0.9rem; }
+
+/* ---------- estudo ---------- */
+.study { max-width: 720px; }
+.study-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0.6rem 0 0.6rem; }
+.study-title { font-size: var(--step-3); text-transform: uppercase; line-height: 0.95; }
+.study-pos { font-size: 1.1rem; color: var(--ink-soft); }
+.study-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 1.25rem; }
+.study-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.3s var(--ease); }
+
+.flashcard {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  perspective: 1400px;
+  cursor: pointer;
+  text-align: center;
+  color: var(--ink);
+}
+.flashcard-inner {
+  display: grid;
+  min-height: clamp(320px, 52vh, 420px);
+  transform-style: preserve-3d;
+  transition: transform 0.55s var(--ease);
+}
+.flashcard.is-flipped .flashcard-inner { transform: rotateY(180deg); }
+.flashcard-face {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: clamp(1.1rem, 4vw, 2rem);
+  border-radius: 16px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flashcard-front { background: var(--surface); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--primary); grid-template-rows: auto 1fr auto; }
+.flashcard-back {
+  transform: rotateY(180deg);
+  background: var(--primary);
+  color: #fff;
+  border: 2px solid var(--primary-deep);
+  box-shadow: 6px 6px 0 var(--if-red);
+}
+.flashcard:focus-visible { outline: none; }
+.flashcard:focus-visible .flashcard-face { outline: 3px solid var(--ink); outline-offset: 4px; }
+.flashcard-prompt { font-weight: 700; font-size: 1.1rem; color: var(--ink-soft); }
+.flashcard-art { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1.5rem; min-width: 0; max-width: 100%; }
+.flashcard-art .molecule { max-height: 190px; width: auto; }
+.flashcard-vs { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: var(--ink-faint); }
+@media (max-width: 560px) {
+  .flashcard-art { flex-direction: column; }
+}
+.flashcard-text { font-family: var(--font-mono); font-size: clamp(1.3rem, 4vw, 1.9rem); font-weight: 600; }
+.flashcard-hint { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--ink-faint); }
+.flashcard-answer { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.4rem); text-transform: uppercase; line-height: 0.95; }
+.flashcard-detail { max-width: 46ch; font-size: 1.1rem; line-height: 1.5; }
+.flashcard-example { max-width: 46ch; padding: 0.5rem 0.9rem; border-radius: var(--radius); background: rgb(255 255 255 / 0.14); font-size: 0.98rem; }
+.flashcard-name { font-family: var(--font-mono); font-size: 0.85rem; opacity: 0.8; }
+
+.study-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1.4rem; }
+.study-actions .btn { justify-content: center; min-height: 52px; font-size: 1.05rem; }
+.study-miss:not(:disabled) { border-color: var(--accent); color: var(--accent-deep); }
+.study-miss:not(:disabled):hover { background: var(--accent-wash); color: var(--accent-deep); }
+.study-keys { margin-top: 0.75rem; font-size: 0.82rem; text-align: center; }
+
+.study-end { display: grid; justify-items: center; gap: 0.6rem; padding: 2rem 1rem; text-align: center; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; box-shadow: 6px 6px 0 var(--primary); }
+.study-score { font-family: var(--font-display); font-weight: 800; font-size: 4rem; line-height: 1; color: var(--ink-faint); }
+.study-score .mono { font-family: var(--font-display); color: var(--primary); }
+.study-end-text { font-size: 1.2rem; font-weight: 700; }
+.study-end-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-inner { transition: none; }
+  .deck-card { transition: none; }
+}
+@media (max-width: 760px) {
+  .flashcard-front, .flashcard-back { box-shadow: 4px 4px 0 var(--primary); }
+  .flashcard-back { box-shadow: 4px 4px 0 var(--if-red); }
+  .study-keys { display: none; }
+}
+
+/* ---------- atalho na página de conteúdos ---------- */
+.flash-strip {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 2rem;
+  padding: 0.8rem 1.2rem 0.8rem 0.8rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-left: 6px solid var(--accent);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  text-decoration: none;
+}
+.flash-strip:hover { border-color: var(--primary); border-left-color: var(--accent); color: var(--ink); }
+.flash-strip > svg { flex: none; margin-left: auto; color: var(--primary); }
+.flash-strip-art { flex: none; display: grid; place-items: center; width: 120px; height: 72px; background: var(--surface-2); border-radius: var(--radius); }
+.flash-strip-art .molecule { max-height: 64px; width: auto; }
+.flash-strip-text { display: grid; gap: 0.15rem; min-width: 0; }
+.flash-strip-text strong { font-size: 1.1rem; }
+.flash-strip-text span { color: var(--ink-soft); font-size: 0.95rem; }
+@media (max-width: 560px) { .flash-strip-art { display: none; } }
