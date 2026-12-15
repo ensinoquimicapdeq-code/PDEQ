@@ -7,17 +7,20 @@ import { DashboardTab } from '../../classroom/Dashboard'
 import { FeedTab } from '../../classroom/Feed'
 import { MaterialsTab } from '../../classroom/Materials'
 import { PeopleTab } from '../../classroom/People'
+import { useLiveQuiz } from '../../classroom/live-quiz'
+import { LiveQuizBanner, QuizTab } from '../../classroom/Quizzes'
 import { ReviewsTab } from '../../classroom/Reviews'
 import { pendingFor } from '../../classroom/lessons'
 import { CopyButton } from '../../classroom/ui'
 import { classColor } from '../../classroom/theme'
 import { ClassShell } from './ClassShell'
 
-type TabId = 'mural' | 'atividades' | 'materiais' | 'avaliacao' | 'pessoas' | 'painel'
+type TabId = 'mural' | 'atividades' | 'quiz' | 'materiais' | 'avaliacao' | 'pessoas' | 'painel'
 
 const TABS: Array<{ id: TabId; label: string; icon: IconName; teacherOnly?: boolean }> = [
   { id: 'mural', label: 'Mural', icon: 'megaphone' },
   { id: 'atividades', label: 'Atividades', icon: 'clipboard' },
+  { id: 'quiz', label: 'Quiz', icon: 'bolt' },
   { id: 'materiais', label: 'Materiais', icon: 'book' },
   { id: 'avaliacao', label: 'Avaliação', icon: 'star' },
   { id: 'pessoas', label: 'Pessoas', icon: 'users' },
@@ -33,7 +36,8 @@ export default function ClassPage() {
 }
 
 function ClassView() {
-  const { cls, isTeacher, assignments, submissions, me, lessons, myVotes } = useClass()
+  const { api, cls, isTeacher, assignments, submissions, me, lessons, myVotes } = useClass()
+  const live = useLiveQuiz(api, cls.id)
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [now] = useState(() => Date.now())
@@ -85,6 +89,7 @@ function ClassView() {
                   {pending}
                 </span>
               )}
+              {t.id === 'quiz' && live && <span className="live-dot" aria-label="ao vivo" />}
               {t.id === 'avaliacao' && toReview > 0 && (
                 <span className="tab-count mono" aria-label={`${toReview} para responder`}>
                   {toReview}
@@ -95,8 +100,11 @@ function ClassView() {
         </nav>
       </header>
 
+      {live && <LiveQuizBanner live={live} classId={cls.id} isTeacher={isTeacher} />}
+
       {tab === 'mural' && <FeedTab />}
       {tab === 'atividades' && <AssignmentsTab onCreated={(id) => navigate(`/turmas/${cls.id}/atividades/${id}`)} />}
+      {tab === 'quiz' && <QuizTab />}
       {tab === 'materiais' && <MaterialsTab />}
       {tab === 'avaliacao' && <ReviewsTab />}
       {tab === 'pessoas' && <PeopleTab />}

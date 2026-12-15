@@ -10,6 +10,7 @@ import './styles/simulations.css'
 import './styles/classroom.css'
 import './styles/bank.css'
 import './styles/flashcards.css'
+import './styles/quiz.css'
 import './styles/print.css'
 import App from './App'
 

@@ -37,6 +37,7 @@ await db.exec(readFileSync(`${dir}/0002_materiais_storage.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0003_cadastro_email.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0004_tarefas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0005_avaliacoes.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0006_quiz.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -291,6 +292,76 @@ ok(Boolean(await fails(U.ana, `select public.submit_week_feedback($1, '{"geral":
 
 await db.query(`update public.lessons set closes_at = now() - interval '1 minute' where id = $1`, [lesson.id])
 ok(/encerrada/.test((await fails(U.bia, `select public.submit_lesson_feedback($1, '{"clareza":5,"interesse":5,"ritmo":5}'::jsonb, '')`, [lesson.id])) || ''), 'avaliação encerrada não recebe resposta')
+
+// --- quiz ao vivo ---
+const QZ = [
+  { prompt: 'Qual o grupo funcional do etanol?', options: ['Hidroxila', 'Carbonila', 'Carboxila'], answer: 0, seconds: 20 },
+  { prompt: 'Quantos carbonos tem o propano?', options: ['2', '3'], answer: 1, seconds: 10 },
+]
+const saveQuiz = (u, questions, title = 'Revisão') => as(u, `select public.save_quiz($1, null, $2, $3::jsonb) id`, [cls.id, title, JSON.stringify(questions)])
+const qid = (await saveQuiz(U.prof, QZ)).rows[0].id
+ok(Boolean(qid), 'professor monta quiz')
+ok(Boolean(await fails(U.ana, `select public.save_quiz($1, null, 'x', $2::jsonb)`, [cls.id, JSON.stringify(QZ)])), 'aluna não monta quiz')
+ok(Boolean(await fails(U.prof, `select public.save_quiz($1, null, 'x', $2::jsonb)`, [cls.id, JSON.stringify([{ ...QZ[0], answer: 3 }])])), 'resposta fora das alternativas é recusada')
+ok(Boolean(await fails(U.prof, `select public.save_quiz($1, null, 'x', $2::jsonb)`, [cls.id, JSON.stringify([{ ...QZ[0], options: ['a', 'b', 'c', 'd', 'e'] }])])), 'mais de 4 alternativas é recusado')
+ok(Boolean(await fails(U.prof, `select public.save_quiz($1, null, 'x', $2::jsonb)`, [cls.id, JSON.stringify([{ ...QZ[0], seconds: 2 }])])), 'tempo abaixo de 5 s é recusado')
+ok(Boolean(await fails(U.prof, `select public.save_quiz($1, null, 'x', '[]'::jsonb)`, [cls.id])), 'quiz sem perguntas é recusado')
+await as(U.prof, `select public.save_quiz($1, $2, 'Revisão de orgânica', $3::jsonb)`, [cls.id, qid, JSON.stringify(QZ)])
+ok((await as(U.prof, `select title from public.quizzes`)).rows[0].title === 'Revisão de orgânica', 'professor edita o quiz')
+ok((await as(U.ana, `select * from public.quizzes`)).rows.length === 0, 'aluna não lê os quizzes (nem as respostas)')
+
+ok(Boolean(await fails(U.ana, `select public.start_quiz($1)`, [qid])), 'aluna não inicia partida')
+const sid = (await as(U.prof, `select public.start_quiz($1) id`, [qid])).rows[0].id
+ok((await as(U.ana, `select * from public.quiz_sessions`)).rows.length === 0, 'aluna não lê a partida direto')
+ok((await as(U.ana, `select public.live_quiz($1) l`, [cls.id])).rows[0].l?.id === sid, 'aluna acha a partida aberta')
+ok((await as(U.intruso, `select public.live_quiz($1) l`, [cls.id])).rows[0].l === null, 'intruso não acha a partida')
+ok(Boolean(await fails(U.intruso, `select public.join_quiz($1)`, [sid])), 'intruso não entra')
+ok(Boolean(await fails(U.prof, `select public.join_quiz($1)`, [sid])), 'professor não joga a própria partida')
+await as(U.ana, `select public.join_quiz($1)`, [sid])
+await as(U.ana, `select public.join_quiz($1)`, [sid])
+await as(extra.caio, `select public.join_quiz($1)`, [sid])
+const state = async (u) => (await as(u, `select public.quiz_state($1) s`, [sid])).rows[0].s
+let st = await state(U.prof)
+ok(st.status === 'lobby' && st.players === 2 && st.names.includes('caio'), 'sala de espera mostra quem entrou')
+ok(Boolean(await fails(U.ana, `select public.answer_quiz($1, 0, 0)`, [sid])), 'não responde antes de a pergunta abrir')
+ok(Boolean(await fails(U.ana, `select public.quiz_control($1, 'next')`, [sid])), 'aluna não conduz a partida')
+
+await as(U.prof, `select public.quiz_control($1, 'next')`, [sid])
+st = await state(U.ana)
+ok(st.status === 'question' && st.question.options.length === 3 && !JSON.stringify(st).includes('"answer"') && st.reveal === null, 'aluna recebe a pergunta sem a resposta')
+await as(U.ana, `select public.answer_quiz($1, 0, 0)`, [sid])
+ok(Boolean(await fails(U.ana, `select public.answer_quiz($1, 0, 1)`, [sid])), 'uma resposta por pergunta')
+await as(extra.caio, `select public.answer_quiz($1, 0, 2)`, [sid])
+ok(Boolean(await fails(U.ana, `select public.answer_quiz($1, 1, 0)`, [sid])), 'não responde pergunta que não está aberta')
+ok(Boolean(await fails(U.prof, `select public.answer_quiz($1, 0, 0)`, [sid])), 'professor não responde')
+ok(Boolean(await fails(extra.duda, `select public.answer_quiz($1, 0, 7)`, [sid])), 'alternativa inexistente é recusada')
+st = await state(U.ana)
+ok(st.me.choice === 0 && st.me.correct === null && st.answered === 2, 'durante a pergunta a aluna não sabe se acertou')
+await db.query(`update public.quiz_sessions set question_started_at = now() - interval '1 minute' where id = $1`, [sid])
+ok(/tempo/.test((await fails(extra.duda, `select public.answer_quiz($1, 0, 0)`, [sid])) || ''), 'resposta depois do tempo é recusada')
+
+await as(U.prof, `select public.quiz_control($1, 'reveal')`, [sid])
+st = await state(U.ana)
+ok(st.reveal.answer === 0 && st.reveal.counts.join() === '1,0,1', 'resposta e contagem aparecem na revelação')
+ok(st.me.correct === true && st.me.points >= 500 && st.me.points <= 1000 && st.me.rank === 1, `acerto rápido vale ${st.me.points} pontos`)
+ok(st.leaderboard.length === 2 && st.leaderboard[0].me === true && st.leaderboard[0].name === 'ANA', 'placar com nome curto')
+ok((await state(extra.caio)).me.correct === false && (await state(extra.caio)).me.points === 0, 'erro vale zero')
+
+await as(U.prof, `select public.quiz_control($1, 'next')`, [sid])
+await as(U.ana, `select public.answer_quiz($1, 1, 1)`, [sid])
+await as(U.prof, `select public.quiz_control($1, 'reveal')`, [sid])
+st = await state(U.ana)
+ok(st.me.points > 1000 && st.me.streak === 2, `acerto seguido ganha bônus (${st.me.points} pontos, sequência ${st.me.streak})`)
+await as(U.prof, `select public.quiz_control($1, 'next')`, [sid])
+st = await state(U.prof)
+ok(st.status === 'finished' && st.leaderboard.length === 2 && st.question === null, 'fim da partida com o placar completo para o professor')
+ok(Boolean(await fails(U.prof, `select public.quiz_control($1, 'next')`, [sid])), 'partida encerrada não avança')
+ok((await as(U.ana, `select public.live_quiz($1) l`, [cls.id])).rows[0].l === null, 'sem partida aberta depois do fim')
+ok(Boolean(await fails(U.prof, `select * from public.quiz_answers`)), 'ninguém lê as respostas direto')
+const sid2 = (await as(U.prof, `select public.start_quiz($1) id`, [qid])).rows[0].id
+const sid3 = (await as(U.prof, `select public.start_quiz($1) id`, [qid])).rows[0].id
+ok((await as(U.prof, `select id from public.quiz_sessions where status <> 'finished'`)).rows.map((r) => r.id).join() === sid3 && sid2 !== sid3, 'nova partida encerra a anterior')
+ok((await db.query(`select public.short_name('  Ana Beatriz  Lima ') n`)).rows[0].n === 'Ana L.', 'nome curto: primeiro nome e inicial do último')
 
 // --- saída e remoção ---
 ok(Boolean(await fails(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])) || (await as(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])).rows.length === 0, 'dono não sai da própria turma')

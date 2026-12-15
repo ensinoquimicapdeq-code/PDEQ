@@ -6,6 +6,10 @@ import type {
   ClassRoom,
   Lesson,
   LessonResults,
+  LiveQuiz,
+  Quiz,
+  QuizSession,
+  QuizState,
   TeacherNotes,
   Comment,
   MyClass,
@@ -26,6 +30,8 @@ function friendly(error: PostgrestError | { message: string }): Error {
   if (/duplicate key.*submissions/i.test(msg)) return new Error('Você já entregou esta atividade.')
   if (/lesson|submit_week_feedback/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
     return new Error('O servidor ainda não tem a avaliação das aulas. Quem administra o site precisa rodar a migração 0005 no Supabase.')
+  if (/quiz/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
+    return new Error('O servidor ainda não tem o quiz ao vivo. Quem administra o site precisa rodar a migração 0006 no Supabase.')
   if (/create_task|grade_task|column .*(note|links|attachments|feedback|graded_at)/i.test(msg))
     return new Error('O servidor ainda não tem as tarefas com arquivo. Quem administra o site precisa rodar a migração 0004 no Supabase.')
   if (/Failed to fetch|NetworkError/i.test(msg)) return new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
@@ -310,6 +316,53 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
 
     async saveTeacherNotes(lessonId, n) {
       must(await sb.rpc('save_teacher_notes', { lid: lessonId, p_self: n.self_ratings, p_class: n.class_ratings, p_note: n.note }))
+    },
+
+    async quizzes(classId) {
+      return must(await sb.from('quizzes').select('*').eq('class_id', classId).order('updated_at', { ascending: false })) as Quiz[]
+    },
+
+    async quizSessions(classId) {
+      return must(
+        await sb
+          .from('quiz_sessions')
+          .select('id, quiz_id, class_id, title, status, created_at, finished_at')
+          .eq('class_id', classId)
+          .order('created_at', { ascending: false })
+          .limit(30),
+      ) as QuizSession[]
+    },
+
+    async saveQuiz(classId, id, title, questions) {
+      return must(await sb.rpc('save_quiz', { cid: classId, qid: id, p_title: title, p_questions: questions })) as string
+    },
+
+    async deleteQuiz(id) {
+      must(await sb.from('quizzes').delete().eq('id', id))
+    },
+
+    async liveQuiz(classId) {
+      return must(await sb.rpc('live_quiz', { cid: classId })) as LiveQuiz | null
+    },
+
+    async startQuiz(quizId) {
+      return must(await sb.rpc('start_quiz', { qid: quizId })) as string
+    },
+
+    async quizControl(sessionId, action) {
+      must(await sb.rpc('quiz_control', { sid: sessionId, action }))
+    },
+
+    async joinQuiz(sessionId) {
+      must(await sb.rpc('join_quiz', { sid: sessionId }))
+    },
+
+    async answerQuiz(sessionId, question, choice) {
+      must(await sb.rpc('answer_quiz', { sid: sessionId, q: question, p_choice: choice }))
+    },
+
+    async quizState(sessionId) {
+      return must(await sb.rpc('quiz_state', { sid: sessionId })) as QuizState
     },
   }
 }

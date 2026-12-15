@@ -14,12 +14,16 @@ import type {
   Person,
   Post,
   PostReaction,
+  Quiz,
+  QuizSession,
+  QuizState,
   Ratings,
   Role,
   Submission,
   TeacherNotes,
 } from './types'
 import { isoDate, weekStart } from './lessons'
+import { pointsFor, shortName, type QuizQuestion } from './quiz'
 
 export const DEMO_USERS = [
   { id: 'u-prof', full_name: 'Prof.ª Helena Duarte', email: 'helena@exemplo.edu.br' },
@@ -53,7 +57,19 @@ interface Store {
   votes: Array<{ lesson_id: string; student_id: string }>
   feedback: Array<{ lesson_id: string; ratings: Ratings; comment: string }>
   notes: Record<string, TeacherNotes>
+  quizzes: Quiz[]
+  qsessions: Array<QuizSession & { questions: QuizQuestion[]; current: number; started_at: string | null }>
+  qplayers: Array<{ session_id: string; student_id: string; joined_at: string }>
+  qanswers: Array<{ session_id: string; student_id: string; question: number; choice: number; correct: boolean; points: number; ms: number }>
 }
+
+const DEMO_QUIZ: QuizQuestion[] = [
+  { prompt: 'Qual grupo funcional caracteriza os álcoois?', options: ['Hidroxila (–OH) em carbono saturado', 'Carbonila (C=O) no meio da cadeia', 'Carboxila (–COOH)', 'Amino (–NH₂)'], answer: 0, seconds: 20 },
+  { prompt: 'Quantos carbonos indica o prefixo "pent"?', options: ['3', '4', '5', '6'], answer: 2, seconds: 15 },
+  { prompt: 'Qual a hibridização do carbono numa ligação tripla?', options: ['sp', 'sp²', 'sp³'], answer: 0, seconds: 20 },
+  { prompt: 'Propan-1-ol e metoxietano são isômeros de…', options: ['Cadeia', 'Posição', 'Função', 'Metameria'], answer: 2, seconds: 20 },
+  { prompt: 'O benzeno é um hidrocarboneto aromático.', options: ['Verdadeiro', 'Falso'], answer: 0, seconds: 10 },
+]
 
 function seed(): Store {
   const cid = 'c-quimica2'
@@ -109,6 +125,12 @@ function seed(): Store {
 
   return {
     ...lessonSeed,
+    quizzes: [
+      { id: 'q-1', class_id: cid, title: 'Revisão relâmpago: orgânica', questions: DEMO_QUIZ, created_at: ago(26), updated_at: ago(26) },
+    ],
+    qsessions: [],
+    qplayers: [],
+    qanswers: [],
     classes: [
       {
         id: cid,
@@ -203,6 +225,60 @@ const store: Store = seed()
 const listeners = new Map<string, Set<() => void>>()
 const notify = (classId: string) => listeners.get(classId)?.forEach((l) => l())
 const wait = () => new Promise((r) => setTimeout(r, 120))
+
+/* Quiz: regras como em answer_quiz, e colegas fictícios que entram e respondem sozinhos. */
+const session = (id: string) => {
+  const x = store.qsessions.find((s) => s.id === id)
+  if (!x) throw new Error('Partida não encontrada.')
+  return x
+}
+const addPlayer = (sid: string, uid: string) => {
+  if (!store.qplayers.some((p) => p.session_id === sid && p.student_id === uid)) {
+    store.qplayers.push({ session_id: sid, student_id: uid, joined_at: new Date().toISOString() })
+  }
+}
+function answer(sid: string, uid: string, q: number, choice: number) {
+  const x = session(sid)
+  if (x.status !== 'question' || x.current !== q) throw new Error('Esta pergunta já foi encerrada.')
+  const item = x.questions[q]
+  const limit = item.seconds * 1000
+  const elapsed = Math.max(0, Date.now() - Date.parse(x.started_at!))
+  if (elapsed > limit + 2000) throw new Error('O tempo acabou.')
+  if (!(choice >= 0 && choice < item.options.length)) throw new Error('Alternativa inválida.')
+  if (store.qanswers.some((a) => a.session_id === sid && a.student_id === uid && a.question === q)) throw new Error('Você já respondeu esta pergunta.')
+  const correct = choice === item.answer
+  let streak = 0
+  for (let k = q - 1; k >= 0 && store.qanswers.some((a) => a.session_id === sid && a.student_id === uid && a.question === k && a.correct); k--) streak++
+  addPlayer(sid, uid)
+  const ms = Math.min(elapsed, limit)
+  store.qanswers.push({ session_id: sid, student_id: uid, question: q, choice, correct, points: pointsFor(correct, ms, limit, streak), ms })
+}
+const BOTS = [
+  { id: 'u-carla', skill: 0.9, speed: 0.25 },
+  { id: 'u-bruno', skill: 0.55, speed: 0.45 },
+  { id: 'u-davi', skill: 0.7, speed: 0.6 },
+]
+const bots = {
+  join(sid: string) {
+    BOTS.forEach((b, i) => setTimeout(() => store.qsessions.find((s) => s.id === sid)?.status === 'lobby' && addPlayer(sid, b.id), 1500 + i * 1700))
+  },
+  answer(sid: string, q: number) {
+    const item = session(sid).questions[q]
+    for (const b of BOTS) {
+      if (!store.qplayers.some((p) => p.session_id === sid && p.student_id === b.id)) continue
+      const delay = item.seconds * 1000 * (b.speed * (0.5 + Math.random() * 0.6))
+      const right = Math.random() < b.skill
+      const wrong = (item.answer + 1 + Math.floor(Math.random() * (item.options.length - 1))) % item.options.length
+      setTimeout(() => {
+        try {
+          answer(sid, b.id, q, right ? item.answer : wrong)
+        } catch {
+          // a pergunta já fechou
+        }
+      }, delay)
+    }
+  },
+}
 
 export function createDemoApi(me: () => string): ClassroomApi {
   const roleIn = (cid: string) => store.members.find((m) => m.class_id === cid && m.user_id === me())?.role
@@ -554,6 +630,137 @@ export function createDemoApi(me: () => string): ClassroomApi {
       requireTeacher(l.class_id)
       await wait()
       store.notes[lessonId] = { ...n, updated_at: new Date().toISOString() }
+    },
+
+    async quizzes(classId) {
+      requireTeacher(classId)
+      await wait()
+      return store.quizzes.filter((q) => q.class_id === classId).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    },
+
+    async quizSessions(classId) {
+      requireTeacher(classId)
+      return store.qsessions
+        .filter((x) => x.class_id === classId)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(({ id, quiz_id, class_id, title, status, created_at, finished_at }) => ({ id, quiz_id, class_id, title, status, created_at, finished_at }))
+    },
+
+    async saveQuiz(classId, id, title, questions) {
+      requireTeacher(classId)
+      await wait()
+      if (!title.trim()) throw new Error('Dê um título ao quiz.')
+      if (!questions.length) throw new Error('Inclua pelo menos uma pergunta.')
+      const now = new Date().toISOString()
+      if (id) {
+        Object.assign(store.quizzes.find((q) => q.id === id)!, { title: title.trim(), questions, updated_at: now })
+        return id
+      }
+      const nid = newId('q')
+      store.quizzes.push({ id: nid, class_id: classId, title: title.trim(), questions, created_at: now, updated_at: now })
+      return nid
+    },
+
+    async deleteQuiz(id) {
+      const q = store.quizzes.find((x) => x.id === id)!
+      requireTeacher(q.class_id)
+      store.quizzes = store.quizzes.filter((x) => x.id !== id)
+      const gone = new Set(store.qsessions.filter((x) => x.quiz_id === id).map((x) => x.id))
+      store.qsessions = store.qsessions.filter((x) => !gone.has(x.id))
+    },
+
+    async liveQuiz(classId) {
+      if (!roleIn(classId)) return null
+      const live = store.qsessions.find((x) => x.class_id === classId && x.status !== 'finished')
+      return live ? { id: live.id, title: live.title, status: live.status } : null
+    },
+
+    async startQuiz(quizId) {
+      const q = store.quizzes.find((x) => x.id === quizId)!
+      requireTeacher(q.class_id)
+      await wait()
+      const now = new Date().toISOString()
+      for (const x of store.qsessions) if (x.class_id === q.class_id && x.status !== 'finished') Object.assign(x, { status: 'finished', finished_at: now })
+      const id = newId('qs')
+      store.qsessions.push({
+        id, quiz_id: q.id, class_id: q.class_id, title: q.title, questions: structuredClone(q.questions),
+        status: 'lobby', current: -1, started_at: null, created_at: now, finished_at: null,
+      })
+      bots.join(id)
+      return id
+    },
+
+    async quizControl(sessionId, action) {
+      const x = session(sessionId)
+      requireTeacher(x.class_id)
+      if (x.status === 'finished') throw new Error('Esta partida já terminou.')
+      if (action === 'next') {
+        if (x.current + 1 >= x.questions.length) Object.assign(x, { status: 'finished', finished_at: new Date().toISOString() })
+        else {
+          Object.assign(x, { status: 'question', current: x.current + 1, started_at: new Date().toISOString() })
+          bots.answer(x.id, x.current)
+        }
+      } else if (action === 'reveal') {
+        if (x.status === 'question') x.status = 'reveal'
+      } else Object.assign(x, { status: 'finished', finished_at: new Date().toISOString() })
+    },
+
+    async joinQuiz(sessionId) {
+      const x = session(sessionId)
+      if (roleIn(x.class_id) !== 'student') throw new Error('Só estudantes da turma jogam o quiz.')
+      if (x.status === 'finished') throw new Error('Esta partida já terminou.')
+      addPlayer(x.id, me())
+    },
+
+    async answerQuiz(sessionId, q, choice) {
+      await wait()
+      answer(sessionId, me(), q, choice)
+    },
+
+    async quizState(sessionId): Promise<QuizState> {
+      const x = session(sessionId)
+      const role = roleIn(x.class_id)
+      if (!role) throw new Error('Você não participa desta turma.')
+      const teacher = role === 'teacher'
+      const item = x.current >= 0 ? x.questions[x.current] : undefined
+      const name = (id: string) => shortName(DEMO_USERS.find((u) => u.id === id)!.full_name)
+      const players = store.qplayers.filter((p) => p.session_id === x.id)
+      const answers = store.qanswers.filter((a) => a.session_id === x.id)
+      const totals = players
+        .map((p) => ({ id: p.student_id, name: name(p.student_id), score: answers.filter((a) => a.student_id === p.student_id).reduce((t, a) => t + a.points, 0) }))
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+      const board =
+        x.status === 'reveal' || x.status === 'finished'
+          ? totals.slice(0, teacher && x.status === 'finished' ? 200 : 5).map((t) => ({ name: t.name, score: t.score, me: t.id === me() }))
+          : null
+      const myScore = totals.find((t) => t.id === me())?.score ?? 0
+      const mine = answers.find((a) => a.student_id === me() && a.question === x.current)
+      let streak = 0
+      for (let k = x.status === 'question' && !mine ? x.current - 1 : x.current; k >= 0; k--) {
+        if (!answers.some((a) => a.student_id === me() && a.question === k && a.correct)) break
+        streak++
+      }
+      return {
+        id: x.id, class_id: x.class_id, title: x.title, status: x.status, current: x.current, total: x.questions.length,
+        started_at: x.started_at, now: new Date().toISOString(), seconds: item?.seconds ?? null,
+        question: item && (x.status === 'question' || x.status === 'reveal') ? { prompt: item.prompt, options: item.options } : null,
+        players: players.length,
+        answered: answers.filter((a) => a.question === x.current).length,
+        names: x.status === 'lobby' ? players.map((p) => name(p.student_id)) : null,
+        reveal: x.status === 'reveal' && item ? { answer: item.answer, counts: item.options.map((_, i) => answers.filter((a) => a.question === x.current && a.choice === i).length) } : null,
+        leaderboard: board,
+        me: teacher
+          ? null
+          : {
+              joined: players.some((p) => p.student_id === me()),
+              choice: mine?.choice ?? null,
+              correct: x.status === 'reveal' ? (mine?.correct ?? false) : null,
+              points: x.status === 'reveal' ? (mine?.points ?? 0) : null,
+              score: myScore,
+              rank: 1 + totals.filter((t) => t.score > myScore).length,
+              streak,
+            },
+      }
     },
 
     async gradeTask(submissionId, score, feedback) {

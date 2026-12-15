@@ -1,4 +1,5 @@
 /** Tipos das tabelas de supabase/migrations/0001_turmas.sql, como o site os usa. */
+import type { QuizQuestion } from './quiz'
 
 export type Role = 'teacher' | 'student'
 
@@ -200,6 +201,75 @@ export interface TeacherNotes {
   updated_at?: string
 }
 
+export interface Quiz {
+  id: string
+  class_id: string
+  title: string
+  questions: QuizQuestion[]
+  created_at: string
+  updated_at: string
+}
+
+export type QuizStatus = 'lobby' | 'question' | 'reveal' | 'finished'
+export type QuizAction = 'next' | 'reveal' | 'finish'
+
+/** Uma partida jogada (para o professor rever o placar). */
+export interface QuizSession {
+  id: string
+  quiz_id: string
+  class_id: string
+  title: string
+  status: QuizStatus
+  created_at: string
+  finished_at: string | null
+}
+
+export interface LiveQuiz {
+  id: string
+  title: string
+  status: QuizStatus
+}
+
+export interface QuizStanding {
+  name: string
+  score: number
+  me: boolean
+}
+
+/** O que as telas da partida mostram (função quiz_state). O aluno nunca recebe a resposta antes da hora. */
+export interface QuizState {
+  id: string
+  class_id: string
+  title: string
+  status: QuizStatus
+  /** -1 na sala de espera */
+  current: number
+  total: number
+  started_at: string | null
+  /** Hora do servidor, para acertar o cronômetro */
+  now: string
+  seconds: number | null
+  question: { prompt: string; options: string[] } | null
+  players: number
+  answered: number
+  /** Só na sala de espera */
+  names: string[] | null
+  /** Só na revelação */
+  reveal: { answer: number; counts: number[] } | null
+  /** Revelação: os 5 primeiros. Fim: os 5 primeiros (aluno) ou todos (professor). */
+  leaderboard: QuizStanding[] | null
+  /** null para o professor */
+  me: {
+    joined: boolean
+    choice: number | null
+    correct: boolean | null
+    points: number | null
+    score: number
+    rank: number
+    streak: number
+  } | null
+}
+
 export interface Feed {
   posts: Post[]
   comments: Comment[]
@@ -262,4 +332,19 @@ export interface ClassroomApi {
   lessonResults(lessonId: string): Promise<LessonResults>
   teacherNotes(lessonId: string): Promise<TeacherNotes | null>
   saveTeacherNotes(lessonId: string, notes: TeacherNotes): Promise<void>
+
+  /** Professor: quizzes da turma, com as respostas. */
+  quizzes(classId: string): Promise<Quiz[]>
+  /** Professor: partidas recentes. */
+  quizSessions(classId: string): Promise<QuizSession[]>
+  /** Cria (id null) ou altera. Devolve o id. */
+  saveQuiz(classId: string, id: string | null, title: string, questions: QuizQuestion[]): Promise<string>
+  deleteQuiz(id: string): Promise<void>
+  /** Partida aberta na turma, se houver. */
+  liveQuiz(classId: string): Promise<LiveQuiz | null>
+  startQuiz(quizId: string): Promise<string>
+  quizControl(sessionId: string, action: QuizAction): Promise<void>
+  joinQuiz(sessionId: string): Promise<void>
+  answerQuiz(sessionId: string, question: number, choice: number): Promise<void>
+  quizState(sessionId: string): Promise<QuizState>
 }

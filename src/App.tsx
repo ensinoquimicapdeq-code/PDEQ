@@ -20,6 +20,7 @@ const TeachersPage = lazy(() => import('./pages/TeachersPage'))
 const ClassesPage = lazy(() => import('./pages/classroom/ClassesPage'))
 const ClassPage = lazy(() => import('./pages/classroom/ClassPage'))
 const AssignmentPage = lazy(() => import('./pages/classroom/AssignmentPage'))
+const QuizLivePage = lazy(() => import('./pages/classroom/QuizLivePage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const SignInPage = lazy(() => import('./pages/SignInPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
@@ -52,6 +53,7 @@ export default function App() {
               <Route path="turmas" element={<ClassesPage />} />
               <Route path="turmas/:classId" element={<ClassPage />} />
               <Route path="turmas/:classId/atividades/:assignmentId" element={<AssignmentPage />} />
+              <Route path="turmas/:classId/quiz/:sessionId" element={<QuizLivePage />} />
             </Route>
             <Route path="professores" element={<TeachersPage />} />
             <Route path="sobre" element={<AboutPage />} />
