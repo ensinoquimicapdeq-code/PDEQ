@@ -32,8 +32,11 @@ Não use a chave `service_role` / `secret` no site. Ela ignora todas as regras.
    Ele cria a avaliação anônima da aula, a opinião da semana e a autoavaliação do professor.
 7. Faça o mesmo com [`supabase/migrations/0006_quiz.sql`](../supabase/migrations/0006_quiz.sql).
    Ele cria o quiz ao vivo: o professor projeta as perguntas e a turma responde pelo celular, com tempo e placar.
+8. Faça o mesmo com [`supabase/migrations/0007_olimpiadas.sql`](../supabase/migrations/0007_olimpiadas.sql).
+   Ele cria as olimpíadas (fases com datas, várias turmas, pontos, ofensiva e ranking opcional) e guarda o aceite
+   do termo de uso, com o nome do responsável quando o estudante é menor de idade.
 
-Os seis arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
+Os sete arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
 (`npm run test:db`).
 
 ## 3. Ligar o cadastro com e-mail e senha

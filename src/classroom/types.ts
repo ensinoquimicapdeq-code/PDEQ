@@ -270,6 +270,114 @@ export interface QuizState {
   } | null
 }
 
+/* ---------- Termo de uso e olimpíadas (migração 0007) ---------- */
+
+export interface Consent {
+  terms_version: string
+  accepted_at: string
+  minor: boolean
+  guardian_name: string | null
+  show_in_ranking: boolean
+}
+
+export interface OlympiadSummary {
+  id: string
+  title: string
+  description: string
+  starts_at: string
+  ends_at: string
+  organizer: boolean
+  classes: number
+  rounds: number
+}
+
+export interface NewOlympiad {
+  title: string
+  description: string
+  starts_at: string
+  ends_at: string
+}
+
+export interface OlympiadRound {
+  id: string
+  title: string
+  position: number
+  opens_at: string
+  closes_at: string
+  total: number
+  /** null antes de a fase abrir (só organizadores veem antes) */
+  question_ids: string[] | null
+  /** Minhas respostas nesta fase */
+  answered: number
+  correct: number
+  points: number
+  /** Só para organizadores */
+  players: number | null
+}
+
+export interface OlympiadDetail extends NewOlympiad {
+  id: string
+  /** Hora do servidor */
+  now: string
+  organizer: boolean
+  creator: boolean
+  /** Código para outro professor organizar junto (só organizadores) */
+  code: string | null
+  organizers: string[]
+  classes: Array<{ id: string; name: string; section: string; mine: boolean }>
+  rounds: OlympiadRound[]
+  me: { student: boolean; consent: boolean; show_in_ranking: boolean; points: number; streak: number }
+}
+
+export interface NewRound {
+  title: string
+  opens_at: string
+  closes_at: string
+  question_ids: string[]
+}
+
+export interface OlympiadAnswer {
+  question_id: string
+  choice: number
+  correct: boolean
+  points: number
+}
+
+export interface OlympiadAnswerResult {
+  correct: boolean
+  /** Índice da alternativa certa */
+  answer: number
+  points: number
+  /** Acertos seguidos nesta fase, contando este */
+  combo: number
+}
+
+export interface OlympiadBoard {
+  students: Array<{
+    name: string
+    class: string | null
+    points: number
+    correct: number
+    answered: number
+    streak: number
+    me: boolean
+    /** O estudante não quis aparecer: só ele e o professor dele veem */
+    private: boolean
+  }>
+  classes: Array<{ name: string; section: string; players: number; points: number; average: number }>
+}
+
+export interface OlympiadEvent {
+  name: string
+  class: string | null
+  round: string
+  correct: number
+  total: number
+  points: number
+  at: string
+  me: boolean
+}
+
 export interface Feed {
   posts: Post[]
   comments: Comment[]
@@ -347,4 +455,23 @@ export interface ClassroomApi {
   joinQuiz(sessionId: string): Promise<void>
   answerQuiz(sessionId: string, question: number, choice: number): Promise<void>
   quizState(sessionId: string): Promise<QuizState>
+
+  /** Meu aceite do termo de uso (null: ainda não aceitei a versão atual). */
+  myConsent(): Promise<Consent | null>
+  acceptTerms(minor: boolean, guardianName: string, showInRanking: boolean): Promise<void>
+  setRankingVisibility(show: boolean): Promise<void>
+  myOlympiads(): Promise<OlympiadSummary[]>
+  createOlympiad(o: NewOlympiad, classIds: string[]): Promise<string>
+  updateOlympiad(id: string, o: NewOlympiad): Promise<void>
+  deleteOlympiad(id: string): Promise<void>
+  /** Professor entra como organizador com o código. Devolve o id. */
+  joinOlympiad(code: string): Promise<string>
+  setOlympiadClass(olympiadId: string, classId: string, included: boolean): Promise<void>
+  olympiad(id: string): Promise<OlympiadDetail>
+  saveRound(olympiadId: string, roundId: string | null, r: NewRound, answerKey: Record<string, number>): Promise<string>
+  deleteRound(roundId: string): Promise<void>
+  myRoundAnswers(roundId: string): Promise<OlympiadAnswer[]>
+  answerOlympiad(roundId: string, questionId: string, choice: number): Promise<OlympiadAnswerResult>
+  olympiadBoard(olympiadId: string): Promise<OlympiadBoard>
+  olympiadFeed(olympiadId: string): Promise<OlympiadEvent[]>
 }

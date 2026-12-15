@@ -5,6 +5,11 @@
  */
 import { QUESTION_BY_ID, questionsOf } from '../content'
 import type {
+  Consent,
+  OlympiadAnswer,
+  OlympiadBoard,
+  OlympiadEvent,
+  OlympiadRound,
   Assignment,
   ClassroomApi,
   ClassRoom,
@@ -24,6 +29,7 @@ import type {
 } from './types'
 import { isoDate, weekStart } from './lessons'
 import { pointsFor, shortName, type QuizQuestion } from './quiz'
+import { TERMS_VERSION, displayName, localDay, pointsFor as olympiadPoints, streakFrom } from '../olympiad/logic'
 
 export const DEMO_USERS = [
   { id: 'u-prof', full_name: 'Prof.ª Helena Duarte', email: 'helena@exemplo.edu.br' },
@@ -31,6 +37,8 @@ export const DEMO_USERS = [
   { id: 'u-bruno', full_name: 'Bruno Sousa', email: 'bruno@exemplo.com' },
   { id: 'u-carla', full_name: 'Carla Mendes', email: 'carla@exemplo.com' },
   { id: 'u-davi', full_name: 'Davi Rocha', email: 'davi@exemplo.com' },
+  { id: 'u-joao', full_name: 'João Pedro Alves', email: 'joao@exemplo.com' },
+  { id: 'u-lia', full_name: 'Lia Ferreira Santos', email: 'lia@exemplo.com' },
 ]
 
 const person = (id: string): Person => {
@@ -61,6 +69,12 @@ interface Store {
   qsessions: Array<QuizSession & { questions: QuizQuestion[]; current: number; started_at: string | null }>
   qplayers: Array<{ session_id: string; student_id: string; joined_at: string }>
   qanswers: Array<{ session_id: string; student_id: string; question: number; choice: number; correct: boolean; points: number; ms: number }>
+  consents: Record<string, Consent>
+  olympiads: Array<{ id: string; title: string; description: string; starts_at: string; ends_at: string; created_by: string; code: string }>
+  organizers: Array<{ olympiad_id: string; user_id: string }>
+  oclasses: Array<{ olympiad_id: string; class_id: string; added_at: string }>
+  rounds: Array<{ id: string; olympiad_id: string; title: string; position: number; opens_at: string; closes_at: string; question_ids: string[] }>
+  oanswers: Array<OlympiadAnswer & { round_id: string; student_id: string; class_id: string; answered_at: string }>
 }
 
 const DEMO_QUIZ: QuizQuestion[] = [
@@ -123,8 +137,61 @@ function seed(): Store {
     notes: {} as Record<string, TeacherNotes>,
   }
 
+  // Olimpíada com duas turmas: Química II (acima) e Química I.
+  const c1 = 'c-quimica1'
+  const rounds = [
+    { id: 'r-1', title: 'Fase 1: cadeias carbônicas', topic: 'cadeias-carbonicas', opens: -24 * 4, closes: 24 * 3 },
+    { id: 'r-2', title: 'Fase 2: funções orgânicas', topic: 'funcoes-organicas', opens: -2, closes: 24 * 7 },
+    { id: 'r-3', title: 'Fase 3: isomeria', topic: 'isomeria', opens: 24 * 8, closes: 24 * 12 },
+  ].map((r, i) => ({
+    id: r.id, olympiad_id: 'o-1', title: r.title, position: i + 1, opens_at: r.opens > 0 ? ahead(r.opens) : ago(-r.opens),
+    closes_at: ahead(r.closes), question_ids: questionsOf(r.topic).map((q) => q.id),
+  }))
+  // [estudante, turma, acertos de cada fase em ordem (1 certo, 0 errado), dias atrás de cada fase]
+  const plays: Array<[string, string, string[], number[]]> = [
+    ['u-carla', cid, ['111111', '1111'], [3, 0]],
+    ['u-bruno', cid, ['101101', '10'], [2, 1]],
+    ['u-davi', cid, ['110111', '1101101'], [1, 0]],
+    ['u-joao', c1, ['111011', '11111'], [2, 0]],
+    ['u-lia', c1, ['100110'], [1]],
+  ]
+  const oanswers: Store['oanswers'] = []
+  for (const [student, klass, hits, daysAgo] of plays) {
+    hits.forEach((pattern, ri) => {
+      let combo = 0
+      ;[...pattern].forEach((h, qi) => {
+        const qid = rounds[ri].question_ids[qi]
+        const q = QUESTION_BY_ID.get(qid)!
+        const correct = h === '1'
+        const points = olympiadPoints(correct, combo)
+        combo = correct ? combo + 1 : 0
+        oanswers.push({
+          round_id: rounds[ri].id, student_id: student, class_id: klass, question_id: qid,
+          choice: correct ? q.answer : (q.answer + 1) % q.options.length, correct, points,
+          answered_at: ago(daysAgo[ri] * 24 + 1 + qi * 0.05),
+        })
+      })
+    })
+  }
+  const consent = (show: boolean, minor = false): Consent => ({
+    terms_version: TERMS_VERSION, accepted_at: ago(24 * 5), minor, guardian_name: minor ? 'Rosa Mendes' : null, show_in_ranking: show,
+  })
   return {
     ...lessonSeed,
+    consents: { 'u-carla': consent(true, true), 'u-bruno': consent(true), 'u-davi': consent(false), 'u-joao': consent(true), 'u-lia': consent(true, true) },
+    olympiads: [
+      {
+        id: 'o-1', title: 'Olimpíada de Química Orgânica', description: 'Três fases, uma por semana. Cada acerto vale 100 pontos e acertos seguidos dão bônus.',
+        starts_at: ago(24 * 5), ends_at: ahead(24 * 14), created_by: 'u-prof', code: 'orgq2026',
+      },
+    ],
+    organizers: [{ olympiad_id: 'o-1', user_id: 'u-prof' }],
+    oclasses: [
+      { olympiad_id: 'o-1', class_id: cid, added_at: ago(24 * 5) },
+      { olympiad_id: 'o-1', class_id: c1, added_at: ago(24 * 5) },
+    ],
+    rounds,
+    oanswers,
     quizzes: [
       { id: 'q-1', class_id: cid, title: 'Revisão relâmpago: orgânica', questions: DEMO_QUIZ, created_at: ago(26), updated_at: ago(26) },
     ],
@@ -143,8 +210,22 @@ function seed(): Store {
         archived: false,
         created_at: ago(24 * 20),
       },
+      {
+        id: c1,
+        name: 'Química I',
+        section: 'Técnico em Edificações · 1º ano',
+        description: 'Introdução à Química Orgânica.',
+        code: 'org2026',
+        owner_id: 'u-prof',
+        students_can_post: true,
+        archived: false,
+        created_at: ago(24 * 15),
+      },
     ],
     members: [
+      { class_id: c1, user_id: 'u-prof', role: 'teacher', joined_at: ago(24 * 15) },
+      { class_id: c1, user_id: 'u-joao', role: 'student', joined_at: ago(24 * 14) },
+      { class_id: c1, user_id: 'u-lia', role: 'student', joined_at: ago(24 * 14) },
       { class_id: cid, user_id: 'u-prof', role: 'teacher', joined_at: ago(24 * 20) },
       ...['u-ana', 'u-bruno', 'u-carla', 'u-davi'].map((u, i) => ({
         class_id: cid,
@@ -277,6 +358,34 @@ const bots = {
         }
       }, delay)
     }
+  },
+}
+
+/* Olimpíadas: as mesmas regras de acesso da migração 0007. */
+const oly = {
+  organizer: (oid: string, uid: string) => store.organizers.some((x) => x.olympiad_id === oid && x.user_id === uid),
+  inside: (oid: string, uid: string) =>
+    oly.organizer(oid, uid) ||
+    store.oclasses.some((x) => x.olympiad_id === oid && store.members.some((m) => m.class_id === x.class_id && m.user_id === uid)),
+  studentClass: (oid: string, uid: string) =>
+    store.oclasses
+      .filter((x) => x.olympiad_id === oid)
+      .sort((a, b) => a.added_at.localeCompare(b.added_at) || a.class_id.localeCompare(b.class_id))
+      .find((x) => store.members.some((m) => m.class_id === x.class_id && m.user_id === uid && m.role === 'student'))?.class_id,
+  teaches: (oid: string, viewer: string, uid: string) =>
+    store.oclasses.some(
+      (x) =>
+        x.olympiad_id === oid &&
+        store.members.some((m) => m.class_id === x.class_id && m.user_id === viewer && m.role === 'teacher') &&
+        store.members.some((m) => m.class_id === x.class_id && m.user_id === uid),
+    ),
+  visible: (oid: string, uid: string, viewer: string) => uid === viewer || oly.teaches(oid, viewer, uid) || Boolean(store.consents[uid]?.show_in_ranking),
+  streak: (oid: string, uid: string) => {
+    const rids = new Set(store.rounds.filter((r) => r.olympiad_id === oid).map((r) => r.id))
+    return streakFrom(
+      store.oanswers.filter((a) => a.student_id === uid && rids.has(a.round_id)).map((a) => localDay(a.answered_at)),
+      localDay(Date.now()),
+    )
   },
 }
 
@@ -761,6 +870,249 @@ export function createDemoApi(me: () => string): ClassroomApi {
               streak,
             },
       }
+    },
+
+    async myConsent() {
+      const c = store.consents[me()]
+      return c && c.terms_version === TERMS_VERSION ? c : null
+    },
+
+    async acceptTerms(minor, guardianName, showInRanking) {
+      await wait()
+      const guardian = guardianName.trim().replace(/\s+/g, ' ')
+      if (minor && !/\s/.test(guardian)) throw new Error('Informe o nome completo do responsável.')
+      store.consents[me()] = {
+        terms_version: TERMS_VERSION, accepted_at: new Date().toISOString(), minor,
+        guardian_name: minor ? guardian : null, show_in_ranking: showInRanking,
+      }
+    },
+
+    async setRankingVisibility(show) {
+      const c = store.consents[me()]
+      if (!c) throw new Error('Aceite o termo de uso primeiro.')
+      c.show_in_ranking = show
+    },
+
+    async myOlympiads() {
+      await wait()
+      return store.olympiads
+        .filter((o) => oly.inside(o.id, me()))
+        .sort((a, b) => b.ends_at.localeCompare(a.ends_at))
+        .map((o) => ({
+          id: o.id, title: o.title, description: o.description, starts_at: o.starts_at, ends_at: o.ends_at,
+          organizer: oly.organizer(o.id, me()),
+          classes: store.oclasses.filter((x) => x.olympiad_id === o.id).length,
+          rounds: store.rounds.filter((r) => r.olympiad_id === o.id).length,
+        }))
+    },
+
+    async createOlympiad(o, classIds) {
+      await wait()
+      if (!classIds.length) throw new Error('Escolha pelo menos uma turma.')
+      for (const c of classIds) requireTeacher(c)
+      if (!o.title.trim()) throw new Error('Dê um título à olimpíada.')
+      if (Date.parse(o.ends_at) <= Date.parse(o.starts_at)) throw new Error('O fim precisa ser depois do início.')
+      const id = newId('o')
+      store.olympiads.push({ id, ...o, title: o.title.trim(), created_by: me(), code: Math.random().toString(36).slice(2, 10) })
+      store.organizers.push({ olympiad_id: id, user_id: me() })
+      for (const c of classIds) store.oclasses.push({ olympiad_id: id, class_id: c, added_at: new Date().toISOString() })
+      return id
+    },
+
+    async updateOlympiad(id, o) {
+      if (!oly.organizer(id, me())) throw new Error('Só organizadores alteram a olimpíada.')
+      if (Date.parse(o.ends_at) <= Date.parse(o.starts_at)) throw new Error('O fim precisa ser depois do início.')
+      Object.assign(store.olympiads.find((x) => x.id === id)!, { ...o, title: o.title.trim() })
+    },
+
+    async deleteOlympiad(id) {
+      const o = store.olympiads.find((x) => x.id === id)!
+      if (o.created_by !== me()) throw new Error('Só quem criou a olimpíada pode apagá-la.')
+      const rids = new Set(store.rounds.filter((r) => r.olympiad_id === id).map((r) => r.id))
+      store.olympiads = store.olympiads.filter((x) => x.id !== id)
+      store.rounds = store.rounds.filter((r) => !rids.has(r.id))
+      store.oanswers = store.oanswers.filter((a) => !rids.has(a.round_id))
+      store.oclasses = store.oclasses.filter((x) => x.olympiad_id !== id)
+      store.organizers = store.organizers.filter((x) => x.olympiad_id !== id)
+    },
+
+    async joinOlympiad(code) {
+      await wait()
+      if (!store.members.some((m) => m.user_id === me() && m.role === 'teacher')) throw new Error('Só professores organizam olimpíadas.')
+      const o = store.olympiads.find((x) => x.code === code.trim().toLowerCase())
+      if (!o) throw new Error('Nenhuma olimpíada com esse código.')
+      if (!oly.organizer(o.id, me())) store.organizers.push({ olympiad_id: o.id, user_id: me() })
+      return o.id
+    },
+
+    async setOlympiadClass(olympiadId, classId, included) {
+      if (!oly.organizer(olympiadId, me())) throw new Error('Só organizadores incluem turmas.')
+      requireTeacher(classId)
+      store.oclasses = store.oclasses.filter((x) => !(x.olympiad_id === olympiadId && x.class_id === classId))
+      if (included) store.oclasses.push({ olympiad_id: olympiadId, class_id: classId, added_at: new Date().toISOString() })
+    },
+
+    async olympiad(id) {
+      await wait()
+      const o = store.olympiads.find((x) => x.id === id)
+      if (!o || !oly.inside(id, me())) throw new Error('Você não participa desta olimpíada.')
+      const org = oly.organizer(id, me())
+      const now = Date.now()
+      const mine = store.oanswers.filter((a) => a.student_id === me())
+      const rounds: OlympiadRound[] = store.rounds
+        .filter((r) => r.olympiad_id === id)
+        .sort((a, b) => a.position - b.position)
+        .map((r) => {
+          const my = mine.filter((a) => a.round_id === r.id)
+          return {
+            id: r.id, title: r.title, position: r.position, opens_at: r.opens_at, closes_at: r.closes_at, total: r.question_ids.length,
+            question_ids: org || now >= Date.parse(r.opens_at) ? r.question_ids : null,
+            answered: my.length, correct: my.filter((a) => a.correct).length, points: my.reduce((t, a) => t + a.points, 0),
+            players: org ? new Set(store.oanswers.filter((a) => a.round_id === r.id).map((a) => a.student_id)).size : null,
+          }
+        })
+      const rids = new Set(rounds.map((r) => r.id))
+      return {
+        id: o.id, title: o.title, description: o.description, starts_at: o.starts_at, ends_at: o.ends_at, now: new Date().toISOString(),
+        organizer: org, creator: o.created_by === me(), code: org ? o.code : null,
+        organizers: store.organizers.filter((x) => x.olympiad_id === id).map((x) => displayName(DEMO_USERS.find((u) => u.id === x.user_id)!.full_name)),
+        classes: store.oclasses
+          .filter((x) => x.olympiad_id === id)
+          .map((x) => {
+            const c = store.classes.find((k) => k.id === x.class_id)!
+            return { id: c.id, name: c.name, section: c.section, mine: roleIn(c.id) === 'teacher' }
+          })
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        rounds,
+        me: {
+          student: Boolean(oly.studentClass(id, me())),
+          consent: Boolean(store.consents[me()]),
+          show_in_ranking: store.consents[me()]?.show_in_ranking ?? false,
+          points: mine.filter((a) => rids.has(a.round_id)).reduce((t, a) => t + a.points, 0),
+          streak: oly.streak(id, me()),
+        },
+      }
+    },
+
+    async saveRound(olympiadId, roundId, r, key) {
+      await wait()
+      const o = store.olympiads.find((x) => x.id === olympiadId)!
+      if (!oly.organizer(olympiadId, me())) throw new Error('Só organizadores montam as fases.')
+      if (!r.title.trim()) throw new Error('Dê um título à fase.')
+      if (Date.parse(r.closes_at) <= Date.parse(r.opens_at)) throw new Error('A fase precisa fechar depois de abrir.')
+      if (Date.parse(r.opens_at) < Date.parse(o.starts_at) || Date.parse(r.closes_at) > Date.parse(o.ends_at)) {
+        throw new Error('As datas da fase precisam ficar dentro das datas da olimpíada.')
+      }
+      if (!r.question_ids.length || r.question_ids.length > 30) throw new Error('Escolha de 1 a 30 questões, sem repetir.')
+      if (r.question_ids.some((q) => key[q] === undefined)) throw new Error('Falta a resposta certa de uma das questões.')
+      if (roundId) {
+        const old = store.rounds.find((x) => x.id === roundId)!
+        if (old.question_ids.join() !== r.question_ids.join() && store.oanswers.some((a) => a.round_id === roundId)) {
+          throw new Error('Esta fase já tem respostas: dá para mudar o título e as datas, mas não as questões.')
+        }
+        Object.assign(old, { ...r, title: r.title.trim() })
+        return roundId
+      }
+      const id = newId('r')
+      const position = Math.max(0, ...store.rounds.filter((x) => x.olympiad_id === olympiadId).map((x) => x.position)) + 1
+      store.rounds.push({ id, olympiad_id: olympiadId, position, ...r, title: r.title.trim() })
+      return id
+    },
+
+    async deleteRound(roundId) {
+      const r = store.rounds.find((x) => x.id === roundId)!
+      if (!oly.organizer(r.olympiad_id, me())) throw new Error('Só organizadores apagam fases.')
+      store.rounds = store.rounds.filter((x) => x.id !== roundId)
+      store.oanswers = store.oanswers.filter((a) => a.round_id !== roundId)
+    },
+
+    async myRoundAnswers(roundId) {
+      return store.oanswers
+        .filter((a) => a.round_id === roundId && a.student_id === me())
+        .map(({ question_id, choice, correct, points }) => ({ question_id, choice, correct, points }))
+    },
+
+    async answerOlympiad(roundId, questionId, choice) {
+      await wait()
+      const r = store.rounds.find((x) => x.id === roundId)!
+      const klass = oly.studentClass(r.olympiad_id, me())
+      if (!klass) throw new Error('Só estudantes das turmas participantes jogam a olimpíada.')
+      if (!store.consents[me()]) throw new Error('Aceite o termo de uso para participar.')
+      const now = Date.now()
+      if (now < Date.parse(r.opens_at) || now > Date.parse(r.closes_at)) throw new Error('Esta fase não está aberta.')
+      if (!r.question_ids.includes(questionId)) throw new Error('Esta questão não é desta fase.')
+      if (store.oanswers.some((a) => a.round_id === roundId && a.student_id === me() && a.question_id === questionId)) {
+        throw new Error('Você já respondeu esta questão.')
+      }
+      const answer = QUESTION_BY_ID.get(questionId)!.answer
+      const correct = choice === answer
+      let combo = 0
+      if (correct) {
+        const prev = store.oanswers.filter((a) => a.round_id === roundId && a.student_id === me()).sort((a, b) => b.answered_at.localeCompare(a.answered_at))
+        for (const a of prev) {
+          if (!a.correct) break
+          combo++
+        }
+      }
+      const points = olympiadPoints(correct, combo)
+      store.oanswers.push({ round_id: roundId, student_id: me(), class_id: klass, question_id: questionId, choice, correct, points, answered_at: new Date().toISOString() })
+      return { correct, answer, points, combo: correct ? combo + 1 : 0 }
+    },
+
+    async olympiadBoard(olympiadId): Promise<OlympiadBoard> {
+      await wait()
+      if (!oly.inside(olympiadId, me())) throw new Error('Você não participa desta olimpíada.')
+      const rids = new Set(store.rounds.filter((r) => r.olympiad_id === olympiadId).map((r) => r.id))
+      const answers = store.oanswers.filter((a) => rids.has(a.round_id))
+      const ids = [...new Set(answers.map((a) => a.student_id))]
+      const className = (cid: string | undefined) => store.classes.find((c) => c.id === cid)?.name ?? null
+      const students = ids
+        .filter((id) => oly.visible(olympiadId, id, me()))
+        .map((id) => {
+          const mine = answers.filter((a) => a.student_id === id)
+          return {
+            name: displayName(DEMO_USERS.find((u) => u.id === id)!.full_name),
+            class: className(oly.studentClass(olympiadId, id)),
+            points: mine.reduce((t, a) => t + a.points, 0),
+            correct: mine.filter((a) => a.correct).length,
+            answered: mine.length,
+            streak: oly.streak(olympiadId, id),
+            me: id === me(),
+            private: !store.consents[id]?.show_in_ranking,
+          }
+        })
+        .sort((a, b) => b.points - a.points || b.correct - a.correct || a.name.localeCompare(b.name))
+      const classes = store.oclasses
+        .filter((x) => x.olympiad_id === olympiadId)
+        .map((x) => {
+          const c = store.classes.find((k) => k.id === x.class_id)!
+          const mine = answers.filter((a) => a.class_id === c.id)
+          const players = new Set(mine.map((a) => a.student_id)).size
+          const points = mine.reduce((t, a) => t + a.points, 0)
+          return { name: c.name, section: c.section, players, points, average: players ? Math.round(points / players) : 0 }
+        })
+        .sort((a, b) => b.average - a.average || a.name.localeCompare(b.name))
+      return { students, classes }
+    },
+
+    async olympiadFeed(olympiadId): Promise<OlympiadEvent[]> {
+      await wait()
+      if (!oly.inside(olympiadId, me())) throw new Error('Você não participa desta olimpíada.')
+      const events: OlympiadEvent[] = []
+      for (const r of store.rounds.filter((x) => x.olympiad_id === olympiadId)) {
+        const byStudent = new Map<string, typeof store.oanswers>()
+        for (const a of store.oanswers.filter((x) => x.round_id === r.id)) byStudent.set(a.student_id, [...(byStudent.get(a.student_id) ?? []), a])
+        for (const [id, list] of byStudent) {
+          if (list.length !== r.question_ids.length || !oly.visible(olympiadId, id, me())) continue
+          events.push({
+            name: displayName(DEMO_USERS.find((u) => u.id === id)!.full_name),
+            class: store.classes.find((c) => c.id === oly.studentClass(olympiadId, id))?.name ?? null,
+            round: r.title, correct: list.filter((a) => a.correct).length, total: r.question_ids.length,
+            points: list.reduce((t, a) => t + a.points, 0), at: list.map((a) => a.answered_at).sort().at(-1)!, me: id === me(),
+          })
+        }
+      }
+      return events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60)
     },
 
     async gradeTask(submissionId, score, feedback) {

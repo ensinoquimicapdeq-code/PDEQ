@@ -21,6 +21,10 @@ const ClassesPage = lazy(() => import('./pages/classroom/ClassesPage'))
 const ClassPage = lazy(() => import('./pages/classroom/ClassPage'))
 const AssignmentPage = lazy(() => import('./pages/classroom/AssignmentPage'))
 const QuizLivePage = lazy(() => import('./pages/classroom/QuizLivePage'))
+const OlympiadsPage = lazy(() => import('./pages/OlympiadsPage'))
+const OlympiadPage = lazy(() => import('./pages/OlympiadPage'))
+const OlympiadRoundPage = lazy(() => import('./pages/OlympiadRoundPage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const SignInPage = lazy(() => import('./pages/SignInPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
@@ -54,9 +58,13 @@ export default function App() {
               <Route path="turmas/:classId" element={<ClassPage />} />
               <Route path="turmas/:classId/atividades/:assignmentId" element={<AssignmentPage />} />
               <Route path="turmas/:classId/quiz/:sessionId" element={<QuizLivePage />} />
+              <Route path="olimpiadas" element={<OlympiadsPage />} />
+              <Route path="olimpiadas/:olympiadId" element={<OlympiadPage />} />
+              <Route path="olimpiadas/:olympiadId/fase/:roundId" element={<OlympiadRoundPage />} />
             </Route>
             <Route path="professores" element={<TeachersPage />} />
             <Route path="sobre" element={<AboutPage />} />
+            <Route path="termos" element={<TermsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

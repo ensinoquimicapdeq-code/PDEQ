@@ -38,6 +38,7 @@ await db.exec(readFileSync(`${dir}/0003_cadastro_email.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0004_tarefas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0005_avaliacoes.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0006_quiz.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0007_olimpiadas.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -362,6 +363,90 @@ const sid2 = (await as(U.prof, `select public.start_quiz($1) id`, [qid])).rows[0
 const sid3 = (await as(U.prof, `select public.start_quiz($1) id`, [qid])).rows[0].id
 ok((await as(U.prof, `select id from public.quiz_sessions where status <> 'finished'`)).rows.map((r) => r.id).join() === sid3 && sid2 !== sid3, 'nova partida encerra a anterior')
 ok((await db.query(`select public.short_name('  Ana Beatriz  Lima ') n`)).rows[0].n === 'Ana L.', 'nome curto: primeiro nome e inicial do último')
+
+// --- termo de uso e olimpíadas ---
+const more = { prof2: '00000000-0000-0000-0000-0000000000d1', eva: '00000000-0000-0000-0000-0000000000d2' }
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'prof2@exemplo.com', '{"full_name":"Rui Costa"}')`, [more.prof2])
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'eva@exemplo.com', '{"full_name":"Eva Maria Souza"}')`, [more.eva])
+const cls2 = (await as(more.prof2, `select * from public.create_class('Química I', 'Edificações', '')`)).rows[0]
+await as(more.eva, `select public.join_class($1)`, [cls2.code])
+
+ok(Boolean(await fails(U.ana, `select public.accept_terms(true, '', false)`)), 'menor sem responsável não aceita o termo')
+ok(Boolean(await fails(U.ana, `select public.accept_terms(true, 'Maria', false)`)), 'responsável precisa de nome completo')
+await as(U.ana, `select public.accept_terms(true, '  Maria   da Silva ', false)`)
+const termoAna = (await as(U.ana, `select * from public.consents`)).rows
+ok(termoAna.length === 1 && termoAna[0].minor && termoAna[0].guardian_name === 'Maria da Silva' && termoAna[0].guardian_confirmed_at && !termoAna[0].show_in_ranking, 'menor aceita com o nome do responsável, data e hora registradas')
+await as(extra.caio, `select public.accept_terms(false, null, true)`)
+await as(more.eva, `select public.accept_terms(false, null, false)`)
+ok((await as(extra.caio, `select * from public.consents`)).rows.length === 1, 'cada um vê só o próprio aceite')
+ok(Boolean(await fails(extra.duda, `select public.set_ranking_visibility(true)`)), 'sem termo não escolhe aparecer no ranking')
+
+const olyArgs = `'Olimpíada de Orgânica', 'Três fases', now() - interval '1 day', now() + interval '20 days'`
+ok(Boolean(await fails(U.ana, `select public.create_olympiad(${olyArgs}, array[$1]::uuid[])`, [cls.id])), 'aluna não cria olimpíada')
+ok(Boolean(await fails(U.prof, `select public.create_olympiad(${olyArgs}, array[$1]::uuid[])`, [cls2.id])), 'professor não inclui turma de outro professor')
+const oid = (await as(U.prof, `select public.create_olympiad(${olyArgs}, array[$1]::uuid[]) id`, [cls.id])).rows[0].id
+ok(Boolean(oid), 'professor cria olimpíada com a turma dele')
+ok((await as(U.ana, `select * from public.olympiads`)).rows.length === 1, 'aluna da turma vê a olimpíada')
+ok((await as(U.intruso, `select * from public.olympiads`)).rows.length === 0, 'intruso não vê')
+ok((await as(U.ana, `select * from public.olympiad_codes`)).rows.length === 0, 'aluna não vê o código de organizador')
+const ocode = (await as(U.prof, `select code from public.olympiad_codes`)).rows[0].code
+ok(Boolean(await fails(U.ana, `select public.join_olympiad($1)`, [ocode])), 'aluna não vira organizadora')
+await as(more.prof2, `select public.join_olympiad($1)`, [ocode.toUpperCase()])
+ok(Boolean(await fails(more.prof2, `select public.set_olympiad_class($1, $2, true)`, [oid, cls.id])), 'organizador não inclui turma que não é dele')
+await as(more.prof2, `select public.set_olympiad_class($1, $2, true)`, [oid, cls2.id])
+ok((await as(more.eva, `select * from public.olympiads`)).rows.length === 1, 'outro professor entra pelo código e inclui a turma dele')
+
+const KEY = JSON.stringify({ 'es-01': 2, 'es-02': 1, 'es-03': 0 })
+const round = (u, rid, title, opens, closes, ids = ['es-01', 'es-02', 'es-03'], key = KEY) =>
+  as(u, `select public.save_round($1, $2, $3, ${opens}, ${closes}, $4, $5::jsonb) id`, [oid, rid, title, ids, key])
+ok(Boolean(await fails(U.prof, `select public.save_round($1, null, 'x', now(), now() + interval '60 days', array['es-01'], '{"es-01":1}'::jsonb)`, [oid])), 'fase fora das datas da olimpíada é recusada')
+ok(Boolean(await fails(U.prof, `select public.save_round($1, null, 'x', now(), now() + interval '1 day', array['es-01','es-02'], '{"es-01":1}'::jsonb)`, [oid])), 'fase sem a resposta de alguma questão é recusada')
+ok(Boolean(await fails(U.ana, `select public.save_round($1, null, 'x', now(), now() + interval '1 day', array['es-01'], '{"es-01":1}'::jsonb)`, [oid])), 'aluna não monta fase')
+const r1 = (await round(U.prof, null, 'Fase 1: funções', `now() - interval '1 hour'`, `now() + interval '5 days'`)).rows[0].id
+const r2 = (await round(more.prof2, null, 'Fase 2: isomeria', `now() + interval '6 days'`, `now() + interval '10 days'`)).rows[0].id
+ok((await as(U.ana, `select * from public.olympiad_round_keys`)).rows.length === 0, 'aluna não lê o gabarito das fases')
+ok((await as(more.prof2, `select * from public.olympiad_round_keys`)).rows.length === 2, 'organizadores leem o gabarito')
+let det = (await as(U.ana, `select public.olympiad_detail($1) d`, [oid])).rows[0].d
+ok(det.rounds[0].question_ids.length === 3 && det.rounds[1].question_ids === null && det.me.student && det.me.consent, 'questões da fase futura ficam escondidas')
+
+const answer = (u, rid, q, c) => as(u, `select public.answer_olympiad($1, $2, $3) r`, [rid, q, c])
+ok(/termo/.test((await fails(extra.duda, `select public.answer_olympiad($1, 'es-01', 2)`, [r1])) || ''), 'sem aceitar o termo não joga')
+ok(Boolean(await fails(U.intruso, `select public.answer_olympiad($1, 'es-01', 2)`, [r1])), 'intruso não joga')
+ok(Boolean(await fails(U.prof, `select public.answer_olympiad($1, 'es-01', 2)`, [r1])), 'professor não joga')
+let res1 = (await answer(U.ana, r1, 'es-01', 2)).rows[0].r
+const res2 = (await answer(U.ana, r1, 'es-02', 1)).rows[0].r
+const res3 = (await answer(U.ana, r1, 'es-03', 3)).rows[0].r
+ok(res1.correct && res1.points === 100 && res2.points === 120 && res2.combo === 2 && !res3.correct && res3.answer === 0 && res3.points === 0, 'acerto vale 100, acerto seguido ganha bônus, e o erro mostra a resposta')
+ok(Boolean(await fails(U.ana, `select public.answer_olympiad($1, 'es-01', 2)`, [r1])), 'uma resposta por questão')
+ok(Boolean(await fails(U.ana, `select public.answer_olympiad($1, 'zz-99', 0)`, [r1])), 'questão de fora da fase é recusada')
+ok(/aberta/.test((await fails(U.ana, `select public.answer_olympiad($1, 'es-01', 2)`, [r2])) || ''), 'fase que ainda não abriu não recebe resposta')
+await answer(extra.caio, r1, 'es-01', 2)
+await answer(more.eva, r1, 'es-01', 2)
+ok((await as(U.ana, `select public.my_round_answers($1) a`, [r1])).rows[0].a.length === 3, 'aluna retoma a fase com as próprias respostas')
+
+const board = async (u) => (await as(u, `select public.olympiad_board($1) b`, [oid])).rows[0].b
+const names = (b) => b.students.map((x) => x.name).sort().join(',')
+ok(names(await board(extra.duda)) === 'caio', 'ranking aberto mostra só quem aceitou aparecer')
+const bAna = await board(U.ana)
+ok(names(bAna) === 'ANA,caio' && bAna.students.find((x) => x.me).private === true, 'a aluna se vê no ranking, marcada como escondida para os outros')
+ok(names(await board(U.prof)) === 'ANA,caio', 'professor vê os próprios estudantes, não os escondidos de outra turma')
+ok(names(await board(more.prof2)) === 'Eva Souza,caio', 'o outro professor vê a aluna dele (nome e sobrenome)')
+const turmas = bAna.classes
+ok(turmas.length === 2 && turmas.find((c) => c.name === 'Química 2º ano').players === 2 && turmas.find((c) => c.name === 'Química I').average === 100, 'ranking das turmas conta todo mundo pela média')
+const feed = async (u) => (await as(u, `select public.olympiad_feed($1) f`, [oid])).rows[0].f
+ok((await feed(extra.duda)).length === 0 && (await feed(U.prof)).length === 1, 'mural: conquista de quem está escondido só aparece para o professor dela')
+await as(U.ana, `select public.set_ranking_visibility(true)`)
+const fDuda = await feed(extra.duda)
+ok(fDuda.length === 1 && fDuda[0].name === 'ANA' && fDuda[0].correct === 2 && fDuda[0].total === 3 && names(await board(extra.duda)) === 'ANA,caio', 'depois de aceitar aparecer, a aluna entra no mural e no ranking das outras turmas')
+
+await db.query(`update public.olympiad_answers set answered_at = now() - interval '1 day' where question_id = 'es-02' and student_id = $1`, [U.ana])
+det = (await as(U.ana, `select public.olympiad_detail($1) d`, [oid])).rows[0].d
+ok(det.me.streak === 2 && det.me.points === 220, `ofensiva de ${det.me.streak} dias e ${det.me.points} pontos`)
+ok(Boolean(await fails(U.prof, `select public.save_round($1, $2, 'Fase 1', now() - interval '1 hour', now() + interval '5 days', array['es-01'], '{"es-01":2}'::jsonb)`, [oid, r1])), 'fase com respostas não troca as questões')
+await round(U.prof, r1, 'Fase 1: funções orgânicas', `now() - interval '1 hour'`, `now() + interval '4 days'`)
+ok((await as(U.prof, `select title from public.olympiad_rounds where id = $1`, [r1])).rows[0].title === 'Fase 1: funções orgânicas', 'mas dá para mudar título e datas')
+ok((await as(more.prof2, `delete from public.olympiads where id = $1 returning id`, [oid])).rows.length === 0, 'só quem criou apaga a olimpíada')
+ok((await db.query(`select public.display_name('  Ana Beatriz  Lima ') n`)).rows[0].n === 'Ana Lima', 'nome no ranking: primeiro nome e último sobrenome')
 
 // --- saída e remoção ---
 ok(Boolean(await fails(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])) || (await as(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])).rows.length === 0, 'dono não sai da própria turma')

@@ -1,11 +1,19 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
+import { TERMS_VERSION } from '../olympiad/logic'
 import type {
   Assignment,
   Attachment,
   ClassroomApi,
   ClassRoom,
+  Consent,
   Lesson,
   LessonResults,
+  OlympiadAnswer,
+  OlympiadAnswerResult,
+  OlympiadBoard,
+  OlympiadDetail,
+  OlympiadEvent,
+  OlympiadSummary,
   LiveQuiz,
   Quiz,
   QuizSession,
@@ -30,6 +38,8 @@ function friendly(error: PostgrestError | { message: string }): Error {
   if (/duplicate key.*submissions/i.test(msg)) return new Error('Você já entregou esta atividade.')
   if (/lesson|submit_week_feedback/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
     return new Error('O servidor ainda não tem a avaliação das aulas. Quem administra o site precisa rodar a migração 0005 no Supabase.')
+  if (/olympiad|consent|accept_terms|ranking_visibility/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
+    return new Error('O servidor ainda não tem as olimpíadas. Quem administra o site precisa rodar a migração 0007 no Supabase.')
   if (/quiz/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
     return new Error('O servidor ainda não tem o quiz ao vivo. Quem administra o site precisa rodar a migração 0006 no Supabase.')
   if (/create_task|grade_task|column .*(note|links|attachments|feedback|graded_at)/i.test(msg))
@@ -363,6 +373,85 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
 
     async quizState(sessionId) {
       return must(await sb.rpc('quiz_state', { sid: sessionId })) as QuizState
+    },
+
+    async myConsent() {
+      const me = await uid()
+      const row = must(await sb.from('consents').select('*').eq('user_id', me).maybeSingle()) as Consent | null
+      return row && row.terms_version === TERMS_VERSION ? row : null
+    },
+
+    async acceptTerms(minor, guardianName, showInRanking) {
+      must(await sb.rpc('accept_terms', { p_minor: minor, p_guardian: guardianName, p_show: showInRanking }))
+    },
+
+    async setRankingVisibility(show) {
+      must(await sb.rpc('set_ranking_visibility', { p_show: show }))
+    },
+
+    async myOlympiads() {
+      return must(await sb.rpc('my_olympiads')) as OlympiadSummary[]
+    },
+
+    async createOlympiad(o, classIds) {
+      return must(
+        await sb.rpc('create_olympiad', { p_title: o.title, p_description: o.description, p_starts: o.starts_at, p_ends: o.ends_at, p_classes: classIds }),
+      ) as string
+    },
+
+    async updateOlympiad(id, o) {
+      must(await sb.rpc('update_olympiad', { oid: id, p_title: o.title, p_description: o.description, p_starts: o.starts_at, p_ends: o.ends_at }))
+    },
+
+    async deleteOlympiad(id) {
+      const rows = must(await sb.from('olympiads').delete().eq('id', id).select('id')) as unknown[]
+      if (!rows.length) throw new Error('Só quem criou a olimpíada pode apagá-la.')
+    },
+
+    async joinOlympiad(code) {
+      return must(await sb.rpc('join_olympiad', { p_code: code })) as string
+    },
+
+    async setOlympiadClass(olympiadId, classId, included) {
+      must(await sb.rpc('set_olympiad_class', { oid: olympiadId, cid: classId, p_in: included }))
+    },
+
+    async olympiad(id) {
+      return must(await sb.rpc('olympiad_detail', { oid: id })) as OlympiadDetail
+    },
+
+    async saveRound(olympiadId, roundId, r, answerKey) {
+      return must(
+        await sb.rpc('save_round', {
+          oid: olympiadId,
+          rid: roundId,
+          p_title: r.title,
+          p_opens: r.opens_at,
+          p_closes: r.closes_at,
+          p_question_ids: r.question_ids,
+          p_answers: answerKey,
+        }),
+      ) as string
+    },
+
+    async deleteRound(roundId) {
+      must(await sb.from('olympiad_rounds').delete().eq('id', roundId))
+    },
+
+    async myRoundAnswers(roundId) {
+      return must(await sb.rpc('my_round_answers', { rid: roundId })) as OlympiadAnswer[]
+    },
+
+    async answerOlympiad(roundId, questionId, choice) {
+      return must(await sb.rpc('answer_olympiad', { rid: roundId, qid: questionId, p_choice: choice })) as OlympiadAnswerResult
+    },
+
+    async olympiadBoard(olympiadId) {
+      return must(await sb.rpc('olympiad_board', { oid: olympiadId })) as OlympiadBoard
+    },
+
+    async olympiadFeed(olympiadId) {
+      return must(await sb.rpc('olympiad_feed', { oid: olympiadId })) as OlympiadEvent[]
     },
   }
 }

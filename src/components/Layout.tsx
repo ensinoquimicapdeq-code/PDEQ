@@ -25,6 +25,7 @@ const NAV: Array<{
   { to: '/simulacoes', label: 'Simulações', icon: 'flask' },
   { to: '/simulado', label: 'Simulado', icon: 'clipboard' },
   { to: '/turmas', label: 'Turmas', icon: 'users' },
+  { to: '/olimpiadas', label: 'Olimpíadas', icon: 'trophy', wide: true },
   { to: '/desempenho', label: 'Desempenho', icon: 'chart', wide: true },
 ]
 
@@ -138,6 +139,7 @@ export function Layout() {
           <nav aria-label="Rodapé" className="footer-links">
             <Link to="/questoes">Banco de questões</Link>
             <Link to="/turmas">Turmas</Link>
+            <Link to="/olimpiadas">Olimpíadas</Link>
             <Link to="/professores">Para professores</Link>
             <Link to="/sobre">Sobre o projeto</Link>
             <Link to="/desempenho">Meu desempenho</Link>
