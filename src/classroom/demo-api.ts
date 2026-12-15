@@ -5,6 +5,9 @@
  */
 import { QUESTION_BY_ID, questionsOf } from '../content'
 import type {
+  AttendanceRow,
+  CampaignActivity,
+  NewActivity,
   Consent,
   OlympiadAnswer,
   OlympiadBoard,
@@ -75,6 +78,11 @@ interface Store {
   oclasses: Array<{ olympiad_id: string; class_id: string; added_at: string }>
   rounds: Array<{ id: string; olympiad_id: string; title: string; position: number; opens_at: string; closes_at: string; question_ids: string[] }>
   oanswers: Array<OlympiadAnswer & { round_id: string; student_id: string; class_id: string; answered_at: string }>
+  campaigns: Array<{ id: string; title: string; description: string; place: string; starts_on: string; ends_on: string; created_by: string; code: string }>
+  corganizers: Array<{ campaign_id: string; user_id: string }>
+  cclasses: Array<{ campaign_id: string; class_id: string; added_at: string }>
+  activities: Array<NewActivity & { id: string; campaign_id: string }>
+  csignups: Array<{ activity_id: string; student_id: string; walk_in: boolean; attended: boolean }>
 }
 
 const DEMO_QUIZ: QuizQuestion[] = [
@@ -84,6 +92,55 @@ const DEMO_QUIZ: QuizQuestion[] = [
   { prompt: 'Propan-1-ol e metoxietano são isômeros de…', options: ['Cadeia', 'Posição', 'Função', 'Metameria'], answer: 2, seconds: 20 },
   { prompt: 'O benzeno é um hidrocarboneto aromático.', options: ['Verdadeiro', 'Falso'], answer: 0, seconds: 10 },
 ]
+
+/* Semana da Química de exemplo: começou ontem e vai até daqui a 3 dias. */
+function campaignSeed(): Pick<Store, 'campaigns' | 'corganizers' | 'cclasses' | 'activities' | 'csignups'> {
+  const today = localDay(Date.now())
+  const day = (n: number) => {
+    const d = new Date(`${today}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + n)
+    return d.toISOString().slice(0, 10)
+  }
+  const at = (n: number, hm: string) => new Date(`${day(n)}T${hm}:00-03:00`).toISOString()
+  const A = (id: string, kind: NewActivity['kind'], title: string, speaker: string, place: string, starts_at: string, ends_at: string, capacity: number | null, description = '') =>
+    ({ id, campaign_id: 'k-1', kind, title, speaker, place, starts_at, ends_at, capacity, description })
+  // o seminário está acontecendo agora (e sempre no dia de hoje)
+  const liveStart = new Date(Math.max(Date.parse(at(0, '00:00')), Date.now() - 1_800_000)).toISOString()
+  const sign = (activity_id: string, ids: string[], attended = false) => ids.map((student_id) => ({ activity_id, student_id, walk_in: false, attended }))
+  return {
+    campaigns: [
+      {
+        id: 'k-1', title: 'Semana da Química 2026', place: 'IFMA Campus Monte Castelo',
+        description: 'Palestras, oficinas e os seminários das turmas. Inscreva-se nas atividades que quiser: a presença conta como horas complementares.',
+        starts_on: day(-1), ends_on: day(3), created_by: 'u-prof', code: 'semq2026',
+      },
+    ],
+    corganizers: [{ campaign_id: 'k-1', user_id: 'u-prof' }],
+    cclasses: [
+      { campaign_id: 'k-1', class_id: 'c-quimica2', added_at: ago(24 * 10) },
+      { campaign_id: 'k-1', class_id: 'c-quimica1', added_at: ago(24 * 10) },
+    ],
+    activities: [
+      A('ka-1', 'palestra', 'Abertura: a química do dia a dia', 'Prof.ª Helena Duarte', 'Auditório', at(-1, '08:00'), at(-1, '10:00'), null),
+      A('ka-2', 'seminario', 'Seminário: tratamento de água em São Luís', 'Turma Química II', 'Sala 12', liveStart, new Date(Date.parse(liveStart) + 2 * 3_600_000).toISOString(), 40,
+        'Os grupos apresentam o que viram na visita à estação da Caema.'),
+      A('ka-3', 'oficina', 'Oficina de sabão artesanal', 'Prof. Marcos Ribeiro', 'Laboratório 2', at(1, '09:00'), at(1, '11:00'), 3,
+        'Saponificação na prática. Use calça comprida e sapato fechado.'),
+      A('ka-4', 'palestra', 'Química forense: como a perícia trabalha', 'Dra. Joana Castro (Polícia Científica)', 'Auditório', at(1, '09:30'), at(1, '10:30'), null),
+      A('ka-5', 'minicurso', 'Minicurso de titulação', 'Prof.ª Helena Duarte', 'Laboratório 1', at(1, '14:00'), at(1, '17:00'), 2),
+      A('ka-6', 'visita', 'Visita técnica à estação de tratamento', 'Caema', 'Saída do portão principal', at(2, '08:00'), at(2, '12:00'), 20),
+      A('ka-7', 'mesa', 'Mesa-redonda: carreiras na química', 'Egressos do curso técnico', 'Auditório', at(3, '15:00'), at(3, '17:00'), null),
+    ],
+    csignups: [
+      ...sign('ka-1', ['u-ana', 'u-bruno', 'u-carla', 'u-joao'], true),
+      ...sign('ka-1', ['u-davi']),
+      ...sign('ka-2', ['u-bruno', 'u-carla', 'u-lia']),
+      ...sign('ka-3', ['u-carla', 'u-joao']),
+      ...sign('ka-5', ['u-bruno', 'u-lia']),
+      ...sign('ka-6', ['u-ana', 'u-carla']),
+    ],
+  }
+}
 
 function seed(): Store {
   const cid = 'c-quimica2'
@@ -178,6 +235,7 @@ function seed(): Store {
   })
   return {
     ...lessonSeed,
+    ...campaignSeed(),
     consents: { 'u-carla': consent(true, true), 'u-bruno': consent(true), 'u-davi': consent(false), 'u-joao': consent(true), 'u-lia': consent(true, true) },
     olympiads: [
       {
@@ -387,6 +445,27 @@ const oly = {
       localDay(Date.now()),
     )
   },
+}
+
+/* Campanhas: as mesmas regras de acesso da migração 0008. */
+const camp = {
+  organizer: (cid: string, uid: string) => store.corganizers.some((x) => x.campaign_id === cid && x.user_id === uid),
+  inside: (cid: string, uid: string) =>
+    camp.organizer(cid, uid) ||
+    store.cclasses.some((x) => x.campaign_id === cid && store.members.some((m) => m.class_id === x.class_id && m.user_id === uid)),
+  studentClass: (cid: string, uid: string) =>
+    store.cclasses
+      .filter((x) => x.campaign_id === cid)
+      .sort((a, b) => a.added_at.localeCompare(b.added_at) || a.class_id.localeCompare(b.class_id))
+      .find((x) => store.members.some((m) => m.class_id === x.class_id && m.user_id === uid && m.role === 'student'))?.class_id,
+  students: (cid: string) => {
+    const out = new Map<string, string>()
+    for (const x of store.cclasses.filter((k) => k.campaign_id === cid).sort((a, b) => a.added_at.localeCompare(b.added_at))) {
+      for (const m of store.members.filter((k) => k.class_id === x.class_id && k.role === 'student')) if (!out.has(m.user_id)) out.set(m.user_id, x.class_id)
+    }
+    return out
+  },
+  minutes: (a: { starts_at: string; ends_at: string }) => Math.round((Date.parse(a.ends_at) - Date.parse(a.starts_at)) / 60_000),
 }
 
 export function createDemoApi(me: () => string): ClassroomApi {
@@ -1113,6 +1192,201 @@ export function createDemoApi(me: () => string): ClassroomApi {
         }
       }
       return events.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60)
+    },
+
+    async myCampaigns() {
+      await wait()
+      return store.campaigns
+        .filter((c) => camp.inside(c.id, me()))
+        .sort((a, b) => b.ends_on.localeCompare(a.ends_on))
+        .map((c) => ({
+          id: c.id, title: c.title, description: c.description, place: c.place, starts_on: c.starts_on, ends_on: c.ends_on,
+          organizer: camp.organizer(c.id, me()),
+          classes: store.cclasses.filter((x) => x.campaign_id === c.id).length,
+          activities: store.activities.filter((a) => a.campaign_id === c.id).length,
+        }))
+    },
+
+    async createCampaign(c, classIds) {
+      await wait()
+      if (!classIds.length) throw new Error('Escolha pelo menos uma turma.')
+      for (const k of classIds) requireTeacher(k)
+      if (!c.title.trim()) throw new Error('Dê um título à campanha.')
+      if (c.ends_on < c.starts_on) throw new Error('O último dia precisa ser igual ou depois do primeiro.')
+      const id = newId('k')
+      store.campaigns.push({ id, ...c, title: c.title.trim(), created_by: me(), code: Math.random().toString(36).slice(2, 10) })
+      store.corganizers.push({ campaign_id: id, user_id: me() })
+      for (const k of classIds) store.cclasses.push({ campaign_id: id, class_id: k, added_at: new Date().toISOString() })
+      return id
+    },
+
+    async updateCampaign(id, c) {
+      if (!camp.organizer(id, me())) throw new Error('Só organizadores alteram a campanha.')
+      if (c.ends_on < c.starts_on) throw new Error('O último dia precisa ser igual ou depois do primeiro.')
+      if (store.activities.some((a) => a.campaign_id === id && (localDay(a.starts_at) < c.starts_on || localDay(a.starts_at) > c.ends_on)))
+        throw new Error('Há atividades fora desses dias. Mude ou apague essas atividades antes.')
+      Object.assign(store.campaigns.find((x) => x.id === id)!, { ...c, title: c.title.trim() })
+    },
+
+    async deleteCampaign(id) {
+      const c = store.campaigns.find((x) => x.id === id)!
+      if (c.created_by !== me()) throw new Error('Só quem criou a campanha pode apagá-la.')
+      const aids = new Set(store.activities.filter((a) => a.campaign_id === id).map((a) => a.id))
+      store.campaigns = store.campaigns.filter((x) => x.id !== id)
+      store.activities = store.activities.filter((a) => !aids.has(a.id))
+      store.csignups = store.csignups.filter((s) => !aids.has(s.activity_id))
+      store.cclasses = store.cclasses.filter((x) => x.campaign_id !== id)
+      store.corganizers = store.corganizers.filter((x) => x.campaign_id !== id)
+    },
+
+    async joinCampaign(code) {
+      await wait()
+      if (!store.members.some((m) => m.user_id === me() && m.role === 'teacher')) throw new Error('Só professores organizam campanhas.')
+      const c = store.campaigns.find((x) => x.code === code.trim().toLowerCase())
+      if (!c) throw new Error('Nenhuma campanha com esse código.')
+      if (!camp.organizer(c.id, me())) store.corganizers.push({ campaign_id: c.id, user_id: me() })
+      return c.id
+    },
+
+    async setCampaignClass(campaignId, classId, included) {
+      if (!camp.organizer(campaignId, me())) throw new Error('Só organizadores incluem turmas.')
+      requireTeacher(classId)
+      store.cclasses = store.cclasses.filter((x) => !(x.campaign_id === campaignId && x.class_id === classId))
+      if (included) store.cclasses.push({ campaign_id: campaignId, class_id: classId, added_at: new Date().toISOString() })
+    },
+
+    async campaign(id) {
+      await wait()
+      const c = store.campaigns.find((x) => x.id === id)
+      if (!c || !camp.inside(id, me())) throw new Error('Você não participa desta campanha.')
+      const org = camp.organizer(id, me())
+      const activities: CampaignActivity[] = store.activities
+        .filter((a) => a.campaign_id === id)
+        .sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.title.localeCompare(b.title))
+        .map((a) => {
+          const list = store.csignups.filter((s) => s.activity_id === a.id)
+          const mine = list.find((s) => s.student_id === me())
+          return {
+            id: a.id, kind: a.kind, title: a.title, description: a.description, speaker: a.speaker, place: a.place,
+            starts_at: a.starts_at, ends_at: a.ends_at, capacity: a.capacity,
+            taken: list.filter((s) => !s.walk_in).length,
+            signed: Boolean(mine && !mine.walk_in),
+            attended: Boolean(mine?.attended),
+            present: org ? list.filter((s) => s.attended).length : null,
+          }
+        })
+      return {
+        id: c.id, title: c.title, description: c.description, place: c.place, starts_on: c.starts_on, ends_on: c.ends_on,
+        now: new Date().toISOString(), organizer: org, creator: c.created_by === me(), code: org ? c.code : null,
+        organizers: store.corganizers.filter((x) => x.campaign_id === id).map((x) => displayName(DEMO_USERS.find((u) => u.id === x.user_id)!.full_name)),
+        classes: store.cclasses
+          .filter((x) => x.campaign_id === id)
+          .map((x) => {
+            const k = store.classes.find((y) => y.id === x.class_id)!
+            return { id: k.id, name: k.name, section: k.section, mine: roleIn(k.id) === 'teacher' }
+          })
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        activities,
+        me: {
+          student: Boolean(camp.studentClass(id, me())),
+          minutes: activities.filter((a) => a.attended).reduce((t, a) => t + camp.minutes(a), 0),
+        },
+      }
+    },
+
+    async saveActivity(campaignId, activityId, a) {
+      await wait()
+      const c = store.campaigns.find((x) => x.id === campaignId)!
+      if (!camp.organizer(campaignId, me())) throw new Error('Só organizadores montam a programação.')
+      if (!a.title.trim()) throw new Error('Dê um título à atividade.')
+      if (Date.parse(a.ends_at) <= Date.parse(a.starts_at)) throw new Error('O fim da atividade precisa ser depois do início.')
+      if (camp.minutes(a) > 12 * 60) throw new Error('Uma atividade dura no máximo 12 horas.')
+      const day = localDay(a.starts_at)
+      if (day < c.starts_on || day > c.ends_on) throw new Error('A atividade precisa cair entre o primeiro e o último dia da campanha.')
+      if (a.capacity !== null && !(a.capacity >= 1 && a.capacity <= 2000)) throw new Error('As vagas vão de 1 a 2000 (ou deixe sem limite).')
+      const data = { ...a, title: a.title.trim() }
+      if (!activityId) {
+        const id = newId('ka')
+        store.activities.push({ id, campaign_id: campaignId, ...data })
+        return id
+      }
+      const taken = store.csignups.filter((s) => s.activity_id === activityId && !s.walk_in).length
+      if (a.capacity !== null && a.capacity < taken) throw new Error(`Já há ${taken} inscritos: as vagas não podem ficar abaixo disso.`)
+      Object.assign(store.activities.find((x) => x.id === activityId)!, data)
+      return activityId
+    },
+
+    async deleteActivity(activityId) {
+      const a = store.activities.find((x) => x.id === activityId)!
+      if (!camp.organizer(a.campaign_id, me())) throw new Error('Só organizadores apagam atividades.')
+      store.activities = store.activities.filter((x) => x.id !== activityId)
+      store.csignups = store.csignups.filter((s) => s.activity_id !== activityId)
+    },
+
+    async signUpActivity(activityId, signed) {
+      await wait()
+      const a = store.activities.find((x) => x.id === activityId)
+      if (!a || !camp.inside(a.campaign_id, me())) throw new Error('Você não participa desta campanha.')
+      if (!camp.studentClass(a.campaign_id, me())) throw new Error('Só estudantes das turmas participantes se inscrevem.')
+      if (Date.now() >= Date.parse(a.starts_at)) throw new Error('A atividade já começou: a inscrição fechou.')
+      const has = store.csignups.some((s) => s.activity_id === activityId && s.student_id === me())
+      if (!signed) {
+        store.csignups = store.csignups.filter((s) => !(s.activity_id === activityId && s.student_id === me()))
+        return
+      }
+      if (has) return
+      if (a.capacity !== null && store.csignups.filter((s) => s.activity_id === activityId && !s.walk_in).length >= a.capacity)
+        throw new Error('As vagas desta atividade acabaram.')
+      const clash = store.csignups
+        .filter((s) => s.student_id === me())
+        .map((s) => store.activities.find((x) => x.id === s.activity_id)!)
+        .find((b) => b.campaign_id === a.campaign_id && b.id !== a.id && b.starts_at < a.ends_at && a.starts_at < b.ends_at)
+      if (clash) throw new Error(`Você já está inscrito em "${clash.title}" nesse horário.`)
+      store.csignups.push({ activity_id: activityId, student_id: me(), walk_in: false, attended: false })
+    },
+
+    async attendance(activityId): Promise<AttendanceRow[]> {
+      await wait()
+      const a = store.activities.find((x) => x.id === activityId)!
+      if (!camp.organizer(a.campaign_id, me())) throw new Error('Só organizadores fazem a chamada.')
+      return [...camp.students(a.campaign_id)]
+        .map(([uid, cid]) => {
+          const s = store.csignups.find((x) => x.activity_id === activityId && x.student_id === uid)
+          return {
+            user_id: uid, name: DEMO_USERS.find((u) => u.id === uid)!.full_name, class: store.classes.find((k) => k.id === cid)!.name,
+            signed: Boolean(s && !s.walk_in), attended: Boolean(s?.attended),
+          }
+        })
+        .sort((x, y) => Number(y.signed) - Number(x.signed) || x.name.localeCompare(y.name))
+    },
+
+    async setAttendance(activityId, studentId, present) {
+      const a = store.activities.find((x) => x.id === activityId)!
+      if (!camp.organizer(a.campaign_id, me())) throw new Error('Só organizadores fazem a chamada.')
+      if (Date.now() < Date.parse(a.starts_at) - 3_600_000) throw new Error('A chamada abre uma hora antes da atividade.')
+      if (!camp.studentClass(a.campaign_id, studentId)) throw new Error('Essa pessoa não é estudante de uma turma participante.')
+      const s = store.csignups.find((x) => x.activity_id === activityId && x.student_id === studentId)
+      if (present) {
+        if (s) s.attended = true
+        else store.csignups.push({ activity_id: activityId, student_id: studentId, walk_in: true, attended: true })
+      } else if (s?.walk_in) store.csignups = store.csignups.filter((x) => x !== s)
+      else if (s) s.attended = false
+    },
+
+    async campaignReport(campaignId) {
+      await wait()
+      if (!camp.organizer(campaignId, me())) throw new Error('Só organizadores veem o relatório.')
+      const acts = store.activities.filter((a) => a.campaign_id === campaignId)
+      return [...camp.students(campaignId)]
+        .map(([uid, cid]) => {
+          const mine = store.csignups.filter((s) => s.student_id === uid && acts.some((a) => a.id === s.activity_id))
+          const went = mine.filter((s) => s.attended).map((s) => acts.find((a) => a.id === s.activity_id)!)
+          return {
+            name: DEMO_USERS.find((u) => u.id === uid)!.full_name, class: store.classes.find((k) => k.id === cid)!.name,
+            signed: mine.filter((s) => !s.walk_in).length, attended: went.length, minutes: went.reduce((t, a) => t + camp.minutes(a), 0),
+          }
+        })
+        .sort((x, y) => x.class.localeCompare(y.class) || x.name.localeCompare(y.name))
     },
 
     async gradeTask(submissionId, score, feedback) {

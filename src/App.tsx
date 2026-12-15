@@ -24,6 +24,8 @@ const QuizLivePage = lazy(() => import('./pages/classroom/QuizLivePage'))
 const OlympiadsPage = lazy(() => import('./pages/OlympiadsPage'))
 const OlympiadPage = lazy(() => import('./pages/OlympiadPage'))
 const OlympiadRoundPage = lazy(() => import('./pages/OlympiadRoundPage'))
+const CampaignsPage = lazy(() => import('./pages/CampaignsPage'))
+const CampaignPage = lazy(() => import('./pages/CampaignPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const SignInPage = lazy(() => import('./pages/SignInPage'))
@@ -61,6 +63,8 @@ export default function App() {
               <Route path="olimpiadas" element={<OlympiadsPage />} />
               <Route path="olimpiadas/:olympiadId" element={<OlympiadPage />} />
               <Route path="olimpiadas/:olympiadId/fase/:roundId" element={<OlympiadRoundPage />} />
+              <Route path="campanhas" element={<CampaignsPage />} />
+              <Route path="campanhas/:campaignId" element={<CampaignPage />} />
             </Route>
             <Route path="professores" element={<TeachersPage />} />
             <Route path="sobre" element={<AboutPage />} />

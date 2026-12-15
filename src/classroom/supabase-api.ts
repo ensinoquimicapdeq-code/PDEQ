@@ -14,6 +14,10 @@ import type {
   OlympiadDetail,
   OlympiadEvent,
   OlympiadSummary,
+  AttendanceRow,
+  CampaignDetail,
+  CampaignReportRow,
+  CampaignSummary,
   LiveQuiz,
   Quiz,
   QuizSession,
@@ -38,6 +42,8 @@ function friendly(error: PostgrestError | { message: string }): Error {
   if (/duplicate key.*submissions/i.test(msg)) return new Error('Você já entregou esta atividade.')
   if (/lesson|submit_week_feedback/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
     return new Error('O servidor ainda não tem a avaliação das aulas. Quem administra o site precisa rodar a migração 0005 no Supabase.')
+  if (/campaign|signup_activity|attendance|save_activity/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
+    return new Error('O servidor ainda não tem as campanhas. Quem administra o site precisa rodar a migração 0008 no Supabase.')
   if (/olympiad|consent|accept_terms|ranking_visibility/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
     return new Error('O servidor ainda não tem as olimpíadas. Quem administra o site precisa rodar a migração 0007 no Supabase.')
   if (/quiz/i.test(msg) && /does not exist|Could not find|schema cache/i.test(msg))
@@ -452,6 +458,81 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
 
     async olympiadFeed(olympiadId) {
       return must(await sb.rpc('olympiad_feed', { oid: olympiadId })) as OlympiadEvent[]
+    },
+
+    async myCampaigns() {
+      return must(await sb.rpc('my_campaigns')) as CampaignSummary[]
+    },
+
+    async createCampaign(c, classIds) {
+      return must(
+        await sb.rpc('create_campaign', {
+          p_title: c.title, p_description: c.description, p_place: c.place, p_starts: c.starts_on, p_ends: c.ends_on, p_classes: classIds,
+        }),
+      ) as string
+    },
+
+    async updateCampaign(id, c) {
+      must(
+        await sb.rpc('update_campaign', {
+          camp: id, p_title: c.title, p_description: c.description, p_place: c.place, p_starts: c.starts_on, p_ends: c.ends_on,
+        }),
+      )
+    },
+
+    async deleteCampaign(id) {
+      const rows = must(await sb.from('campaigns').delete().eq('id', id).select('id')) as unknown[]
+      if (!rows.length) throw new Error('Só quem criou a campanha pode apagá-la.')
+    },
+
+    async joinCampaign(code) {
+      return must(await sb.rpc('join_campaign', { p_code: code })) as string
+    },
+
+    async setCampaignClass(campaignId, classId, included) {
+      must(await sb.rpc('set_campaign_class', { camp: campaignId, klass: classId, p_in: included }))
+    },
+
+    async campaign(id) {
+      return must(await sb.rpc('campaign_detail', { camp: id })) as CampaignDetail
+    },
+
+    async saveActivity(campaignId, activityId, a) {
+      return must(
+        await sb.rpc('save_activity', {
+          camp: campaignId,
+          aid: activityId,
+          p_kind: a.kind,
+          p_title: a.title,
+          p_description: a.description,
+          p_speaker: a.speaker,
+          p_place: a.place,
+          p_starts: a.starts_at,
+          p_ends: a.ends_at,
+          p_capacity: a.capacity,
+        }),
+      ) as string
+    },
+
+    async deleteActivity(activityId) {
+      const rows = must(await sb.from('campaign_activities').delete().eq('id', activityId).select('id')) as unknown[]
+      if (!rows.length) throw new Error('Só organizadores apagam atividades.')
+    },
+
+    async signUpActivity(activityId, signed) {
+      must(await sb.rpc('signup_activity', { aid: activityId, p_in: signed }))
+    },
+
+    async attendance(activityId) {
+      return must(await sb.rpc('activity_attendance', { aid: activityId })) as AttendanceRow[]
+    },
+
+    async setAttendance(activityId, studentId, present) {
+      must(await sb.rpc('set_attendance', { aid: activityId, uid: studentId, p_present: present }))
+    },
+
+    async campaignReport(campaignId) {
+      return must(await sb.rpc('campaign_report', { camp: campaignId })) as CampaignReportRow[]
     },
   }
 }

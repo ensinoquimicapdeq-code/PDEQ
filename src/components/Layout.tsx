@@ -140,6 +140,7 @@ export function Layout() {
             <Link to="/questoes">Banco de questões</Link>
             <Link to="/turmas">Turmas</Link>
             <Link to="/olimpiadas">Olimpíadas</Link>
+            <Link to="/campanhas">Campanhas</Link>
             <Link to="/professores">Para professores</Link>
             <Link to="/sobre">Sobre o projeto</Link>
             <Link to="/desempenho">Meu desempenho</Link>

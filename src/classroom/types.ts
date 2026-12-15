@@ -388,6 +388,77 @@ export interface Feed {
  * Tudo que as telas de turma pedem ao servidor. Há duas implementações:
  * Supabase (produção) e demonstração em memória (desenvolvimento e testes).
  */
+/* ---------- Campanhas (migração 0008) ---------- */
+
+export type ActivityKind = 'palestra' | 'oficina' | 'seminario' | 'minicurso' | 'mesa' | 'visita' | 'outro'
+
+export interface NewCampaign {
+  title: string
+  description: string
+  place: string
+  /** AAAA-MM-DD */
+  starts_on: string
+  ends_on: string
+}
+
+export interface CampaignSummary extends NewCampaign {
+  id: string
+  organizer: boolean
+  classes: number
+  activities: number
+}
+
+export interface NewActivity {
+  kind: ActivityKind
+  title: string
+  description: string
+  speaker: string
+  place: string
+  starts_at: string
+  ends_at: string
+  /** null: sem limite de vagas */
+  capacity: number | null
+}
+
+export interface CampaignActivity extends NewActivity {
+  id: string
+  /** Inscritos (sem contar quem veio sem se inscrever) */
+  taken: number
+  /** Eu me inscrevi / estive presente */
+  signed: boolean
+  attended: boolean
+  /** Presentes (só para organizadores) */
+  present: number | null
+}
+
+export interface CampaignDetail extends NewCampaign {
+  id: string
+  now: string
+  organizer: boolean
+  creator: boolean
+  code: string | null
+  organizers: string[]
+  classes: Array<{ id: string; name: string; section: string; mine: boolean }>
+  activities: CampaignActivity[]
+  me: { student: boolean; minutes: number }
+}
+
+export interface AttendanceRow {
+  user_id: string
+  name: string
+  class: string
+  signed: boolean
+  attended: boolean
+}
+
+export interface CampaignReportRow {
+  name: string
+  class: string
+  signed: number
+  attended: number
+  minutes: number
+}
+
 export interface ClassroomApi {
   readonly mode: 'supabase' | 'demo'
   myClasses(): Promise<MyClass[]>
@@ -474,4 +545,20 @@ export interface ClassroomApi {
   answerOlympiad(roundId: string, questionId: string, choice: number): Promise<OlympiadAnswerResult>
   olympiadBoard(olympiadId: string): Promise<OlympiadBoard>
   olympiadFeed(olympiadId: string): Promise<OlympiadEvent[]>
+
+  myCampaigns(): Promise<CampaignSummary[]>
+  createCampaign(c: NewCampaign, classIds: string[]): Promise<string>
+  updateCampaign(id: string, c: NewCampaign): Promise<void>
+  deleteCampaign(id: string): Promise<void>
+  /** Professor entra como organizador com o código. Devolve o id. */
+  joinCampaign(code: string): Promise<string>
+  setCampaignClass(campaignId: string, classId: string, included: boolean): Promise<void>
+  campaign(id: string): Promise<CampaignDetail>
+  saveActivity(campaignId: string, activityId: string | null, a: NewActivity): Promise<string>
+  deleteActivity(activityId: string): Promise<void>
+  /** Estudante se inscreve (true) ou cancela (false). */
+  signUpActivity(activityId: string, signed: boolean): Promise<void>
+  attendance(activityId: string): Promise<AttendanceRow[]>
+  setAttendance(activityId: string, studentId: string, present: boolean): Promise<void>
+  campaignReport(campaignId: string): Promise<CampaignReportRow[]>
 }

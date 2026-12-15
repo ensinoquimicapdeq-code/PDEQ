@@ -39,6 +39,7 @@ await db.exec(readFileSync(`${dir}/0004_tarefas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0005_avaliacoes.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0006_quiz.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0007_olimpiadas.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0008_campanhas.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -447,6 +448,68 @@ await round(U.prof, r1, 'Fase 1: funções orgânicas', `now() - interval '1 hou
 ok((await as(U.prof, `select title from public.olympiad_rounds where id = $1`, [r1])).rows[0].title === 'Fase 1: funções orgânicas', 'mas dá para mudar título e datas')
 ok((await as(more.prof2, `delete from public.olympiads where id = $1 returning id`, [oid])).rows.length === 0, 'só quem criou apaga a olimpíada')
 ok((await db.query(`select public.display_name('  Ana Beatriz  Lima ') n`)).rows[0].n === 'Ana Lima', 'nome no ranking: primeiro nome e último sobrenome')
+
+// --- campanhas ---
+const campArgs = `'Semana da Química', 'Palestras e oficinas', 'Auditório', current_date - 2, current_date + 5`
+ok(Boolean(await fails(U.ana, `select public.create_campaign(${campArgs}, array[$1]::uuid[])`, [cls.id])), 'aluna não cria campanha')
+ok(Boolean(await fails(U.prof, `select public.create_campaign('x', '', '', current_date, current_date + 90, array[$1]::uuid[])`, [cls.id])), 'campanha de mais de 60 dias é recusada')
+const camp = (await as(U.prof, `select public.create_campaign(${campArgs}, array[$1]::uuid[]) id`, [cls.id])).rows[0].id
+ok((await as(U.ana, `select * from public.campaigns`)).rows.length === 1, 'aluna da turma vê a campanha')
+ok((await as(more.eva, `select * from public.campaigns`)).rows.length === 0 && (await as(U.intruso, `select * from public.campaigns`)).rows.length === 0, 'quem não está nas turmas participantes não vê')
+ok((await as(U.ana, `select * from public.campaign_codes`)).rows.length === 0, 'aluna não vê o código de organizador da campanha')
+const ccode = (await as(U.prof, `select code from public.campaign_codes`)).rows[0].code
+await as(more.prof2, `select public.join_campaign($1)`, [ccode])
+await as(more.prof2, `select public.set_campaign_class($1, $2, true)`, [camp, cls2.id])
+ok((await as(more.eva, `select * from public.campaigns`)).rows.length === 1, 'outro professor entra pelo código e inclui a turma dele')
+
+const act = (u, aid, title, starts, ends, cap = 'null', kind = 'palestra') =>
+  as(u, `select public.save_activity($1, $2, '${kind}', $3, '', 'Dra. Joana', 'Lab 2', ${starts}, ${ends}, ${cap}) id`, [camp, aid, title])
+ok(Boolean(await fails(U.ana, `select public.save_activity($1, null, 'palestra', 'x', '', '', '', now() + interval '1 day', now() + interval '25 hours', null)`, [camp])), 'aluna não monta a programação')
+ok(Boolean(await fails(U.prof, `select public.save_activity($1, null, 'palestra', 'x', '', '', '', now() + interval '20 days', now() + interval '481 hours', null)`, [camp])), 'atividade fora dos dias da campanha é recusada')
+ok(Boolean(await fails(U.prof, `select public.save_activity($1, null, 'karaoke', 'x', '', '', '', now() + interval '1 day', now() + interval '25 hours', null)`, [camp])), 'tipo de atividade desconhecido é recusado')
+const a1 = (await act(U.prof, null, 'Palestra: química verde', `now() + interval '1 day'`, `now() + interval '26 hours'`, 2)).rows[0].id
+const a2 = (await act(more.prof2, null, 'Oficina de sabão', `now() + interval '25 hours'`, `now() + interval '27 hours'`, 'null', 'oficina')).rows[0].id
+const a3 = (await act(U.prof, null, 'Seminário da turma', `now() - interval '30 minutes'`, `now() + interval '1 hour'`, 'null', 'seminario')).rows[0].id
+
+const signup = (u, aid, on = true) => as(u, `select public.signup_activity($1, $2)`, [aid, on])
+await signup(U.ana, a1)
+await signup(extra.caio, a1)
+ok(/vagas/.test((await fails(extra.duda, `select public.signup_activity($1, true)`, [a1])) || ''), 'sem vagas, a inscrição é recusada')
+ok(/horário/.test((await fails(U.ana, `select public.signup_activity($1, true)`, [a2])) || ''), 'não dá para se inscrever em duas atividades no mesmo horário')
+ok(/começou/.test((await fails(U.ana, `select public.signup_activity($1, true)`, [a3])) || ''), 'atividade que já começou não aceita inscrição')
+ok(Boolean(await fails(U.prof, `select public.signup_activity($1, true)`, [a1])), 'professor não se inscreve')
+ok(Boolean(await fails(U.intruso, `select public.signup_activity($1, true)`, [a1])), 'intruso não se inscreve')
+ok(Boolean(await fails(U.ana, `select * from public.campaign_signups`)), 'ninguém lê as inscrições direto da tabela')
+ok(/inscritos/.test((await fails(U.prof, `select public.save_activity($1, $2, 'palestra', 'Palestra', '', '', '', now() + interval '1 day', now() + interval '26 hours', 1)`, [camp, a1])) || ''), 'vagas não ficam abaixo do número de inscritos')
+await signup(U.ana, a1, false)
+await signup(extra.duda, a1)
+await signup(U.ana, a2)
+let cdet = (await as(U.ana, `select public.campaign_detail($1) d`, [camp])).rows[0].d
+const byId = (d, id) => d.activities.find((x) => x.id === id)
+ok(cdet.me.student && !byId(cdet, a1).signed && byId(cdet, a1).taken === 2 && byId(cdet, a2).signed && byId(cdet, a1).present === null, 'aluna cancela e libera a vaga; contagem de presença só para organizadores')
+
+ok(/hora antes/.test((await fails(U.prof, `select public.set_attendance($1, $2, true)`, [a1, U.ana])) || ''), 'a chamada só abre perto do horário')
+ok(Boolean(await fails(U.ana, `select public.set_attendance($1, $2, true)`, [a3, U.ana])), 'aluna não marca presença')
+ok(Boolean(await fails(U.prof, `select public.set_attendance($1, $2, true)`, [a3, U.intruso])), 'só estudantes das turmas participantes entram na chamada')
+await as(U.prof, `select public.set_attendance($1, $2, true)`, [a3, U.ana])
+await as(more.prof2, `select public.set_attendance($1, $2, true)`, [a3, more.eva])
+const lista = (await as(U.prof, `select public.activity_attendance($1) l`, [a3])).rows[0].l
+ok(lista.some((x) => x.user_id === more.eva && x.attended) && lista.some((x) => x.user_id === extra.duda && !x.attended), 'lista de chamada traz os estudantes de todas as turmas participantes')
+ok(Boolean(await fails(U.ana, `select public.activity_attendance($1)`, [a3])), 'aluna não vê a lista de chamada')
+cdet = (await as(U.ana, `select public.campaign_detail($1) d`, [camp])).rows[0].d
+ok(byId(cdet, a3).attended && !byId(cdet, a3).signed && cdet.me.minutes === 90, `presença sem inscrição conta ${cdet.me.minutes} minutos`)
+let rep = (await as(U.prof, `select public.campaign_report($1) r`, [camp])).rows[0].r
+const eva = rep.find((x) => x.name === 'Eva Maria Souza')
+ok(eva && eva.attended === 1 && eva.minutes === 90 && rep.find((x) => x.name === 'ANA').signed === 1, 'relatório de horas por estudante')
+ok(Boolean(await fails(U.ana, `select public.campaign_report($1)`, [camp])), 'aluna não vê o relatório')
+await as(more.prof2, `select public.set_attendance($1, $2, false)`, [a3, more.eva])
+rep = (await as(U.prof, `select public.campaign_report($1) r`, [camp])).rows[0].r
+ok(rep.find((x) => x.name === 'Eva Maria Souza').minutes === 0, 'desmarcar a presença tira as horas')
+ok(/fora desses dias/.test((await fails(U.prof, `select public.update_campaign($1, 'Semana', '', '', current_date + 3, current_date + 5)`, [camp])) || ''), 'não encolhe a campanha deixando atividades de fora')
+await as(U.prof, `select public.update_campaign($1, 'Semana da Química 2027', '', 'Auditório', current_date - 2, current_date + 6)`, [camp])
+ok((await as(more.prof2, `delete from public.campaigns where id = $1 returning id`, [camp])).rows.length === 0, 'só quem criou apaga a campanha')
+ok((await as(U.ana, `delete from public.campaign_activities where id = $1 returning id`, [a2])).rows.length === 0, 'aluna não apaga atividade')
+ok((await as(more.prof2, `delete from public.campaign_activities where id = $1 returning id`, [a2])).rows.length === 1, 'organizador apaga atividade')
 
 // --- saída e remoção ---
 ok(Boolean(await fails(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])) || (await as(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])).rows.length === 0, 'dono não sai da própria turma')

@@ -45,6 +45,9 @@ function MyClasses() {
           <Link to="/olimpiadas" className="btn btn-ghost">
             <Icon name="trophy" size={18} /> Olimpíadas
           </Link>
+          <Link to="/campanhas" className="btn btn-ghost">
+            <Icon name="calendar" size={18} /> Campanhas
+          </Link>
           <Link to="/professores" className="btn-text">
             Guia do professor
           </Link>

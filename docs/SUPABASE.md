@@ -35,8 +35,11 @@ Não use a chave `service_role` / `secret` no site. Ela ignora todas as regras.
 8. Faça o mesmo com [`supabase/migrations/0007_olimpiadas.sql`](../supabase/migrations/0007_olimpiadas.sql).
    Ele cria as olimpíadas (fases com datas, várias turmas, pontos, ofensiva e ranking opcional) e guarda o aceite
    do termo de uso, com o nome do responsável quando o estudante é menor de idade.
+9. Faça o mesmo com [`supabase/migrations/0008_campanhas.sql`](../supabase/migrations/0008_campanhas.sql).
+   Ele cria as campanhas (Semana da Química, seminários): programação com vagas, inscrição dos estudantes,
+   chamada e relatório de horas de presença.
 
-Os sete arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
+Os oito arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
 (`npm run test:db`).
 
 ## 3. Ligar o cadastro com e-mail e senha
