@@ -45,11 +45,18 @@ export function useClassLoader(classId: string) {
   )
   const feed = useLoad(() => api!.feed(classId), [api, classId])
   // Falha aqui não derruba a turma: sem a migração 0005, a aba de avaliação só avisa.
+  const lastLessons = useRef<{ classId: string; value: { list: Lesson[] | null; votes: string[] } } | null>(null)
   const lessons = useLoad(async () => {
     try {
       const [list, votes] = await Promise.all([api!.lessons(classId), api!.myLessonVotes(classId)])
-      return { list: list as Lesson[] | null, votes }
-    } catch {
+      const value = { list: list as Lesson[] | null, votes }
+      lastLessons.current = { classId, value }
+      return value
+    } catch (e) {
+      // Queda de internet numa recarga mantém o que já estava na tela;
+      // só a falta da migração 0005 (ou nada carregado ainda) vira o aviso.
+      const prev = lastLessons.current
+      if (!(e instanceof Error && /0005/.test(e.message)) && prev?.classId === classId) return prev.value
       return { list: null, votes: [] as string[] }
     }
   }, [api, classId])
@@ -61,7 +68,7 @@ export function useClassLoader(classId: string) {
   const reloadLessons = lessons.reload
   useEffect(() => {
     if (!api) return
-    return api.subscribe(classId, () => {
+    const unsubscribe = api.subscribe(classId, () => {
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => {
         void reloadFeed()
@@ -69,6 +76,10 @@ export function useClassLoader(classId: string) {
         void reloadLessons()
       }, 250)
     })
+    return () => {
+      if (timer.current) clearTimeout(timer.current)
+      unsubscribe()
+    }
   }, [api, classId, reloadFeed, reloadAssignments, reloadLessons])
 
   const loading = cls.loading || roster.loading || assignments.loading || feed.loading

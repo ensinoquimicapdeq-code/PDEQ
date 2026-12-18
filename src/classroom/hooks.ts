@@ -25,13 +25,33 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
     }
   }, [run])
 
+  // Trocou o que se busca (outra turma, outra atividade): some o dado antigo
+  // antes de chegar o novo, para não mostrar nem agir sobre o item errado.
+  const first = useRef(run)
   useEffect(() => {
+    if (first.current !== run) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setData(null)
+      // oxlint-disable-next-line react/set-state-in-effect
+      setLoading(true)
+      first.current = run
+    }
     // Busca de dados: o estado só muda depois da resposta do servidor.
     // oxlint-disable-next-line react/set-state-in-effect
     void reload()
-  }, [reload])
+  }, [run, reload])
 
   return { data, error, loading, reload, setData }
+}
+
+/** Relógio que anda sozinho: datas de abertura e fechamento mudam a tela sem recarregar. */
+export function useNow(everyMs = 30_000) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs)
+    return () => clearInterval(t)
+  }, [everyMs])
+  return now
 }
 
 /** Executa uma ação de botão mostrando "enviando" e o erro, se houver. */

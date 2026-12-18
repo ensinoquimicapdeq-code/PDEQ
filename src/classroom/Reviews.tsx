@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { useClass } from './ClassContext'
-import { useAction, useLoad } from './hooks'
+import { useAction, useLoad, useNow } from './hooks'
 import {
   CLASS_CRITERIA,
   LESSON_CRITERIA,
@@ -113,7 +113,7 @@ export function ReviewsTab() {
 
 function StudentReviews({ lessons }: { lessons: Lesson[] }) {
   const { api, cls, myVotes, reloadLessons } = useClass()
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   const { lessonsToRate, weekDone } = pendingFor(lessons, myVotes, now)
   const done = lessons.filter((l) => myVotes.includes(l.id))
 
@@ -229,7 +229,7 @@ function TeacherReviews({ lessons }: { lessons: Lesson[] }) {
 }
 
 function LessonItem({ l, open, onToggle }: { l: Lesson; open: boolean; onToggle: () => void }) {
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   const active = isOpen(l, now)
   return (
     <li className={`lesson-item${open ? ' is-open' : ''}`}>

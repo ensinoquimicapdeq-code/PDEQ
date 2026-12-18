@@ -37,11 +37,12 @@ export const SCALE: Array<{ value: number; face: string; label: string }> = [
 const pad = (n: number) => String(n).padStart(2, '0')
 export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-/** Segunda-feira da semana de `d` (hora local), em AAAA-MM-DD, como o servidor calcula. */
+/** Segunda-feira da semana de `d` no horário de São Luís, em AAAA-MM-DD, como o servidor calcula. */
 export function weekStart(d: Date): string {
-  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-  return isoDate(monday)
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Fortaleza' }).format(d)
+  const monday = new Date(`${day}T12:00:00Z`)
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7))
+  return monday.toISOString().slice(0, 10)
 }
 
 /** "2026-12-14" → "14/12" */

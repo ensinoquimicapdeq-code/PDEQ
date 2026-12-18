@@ -31,7 +31,7 @@ export function Attendance({
   const [query, setQuery] = useState('')
   const list = useLoad(async () => (aid ? api!.attendance(aid) : []), [api, aid])
   const { error, run } = useAction()
-  const [pending, setPending] = useState<string | null>(null)
+  const [pending, setPending] = useState<Set<string>>(() => new Set())
 
   if (!callable.length) {
     return (
@@ -52,13 +52,17 @@ export function Attendance({
 
   const mark = (uid: string, on: boolean) =>
     run(async () => {
-      setPending(uid)
+      setPending((p) => new Set(p).add(uid))
       try {
         await api!.setAttendance(aid, uid, on)
         list.setData((prev) => prev && prev.map((r) => (r.user_id === uid ? { ...r, attended: on } : r)))
         void reload()
       } finally {
-        setPending(null)
+        setPending((p) => {
+          const next = new Set(p)
+          next.delete(uid)
+          return next
+        })
       }
     })
 
@@ -97,7 +101,7 @@ export function Attendance({
           {shown.map((r) => (
             <li key={r.user_id} className={r.attended ? 'is-present' : undefined}>
               <label className="roll-row">
-                <input type="checkbox" checked={r.attended} disabled={pending === r.user_id} onChange={(e) => mark(r.user_id, e.target.checked)} />
+                <input type="checkbox" checked={r.attended} disabled={pending.has(r.user_id)} onChange={(e) => mark(r.user_id, e.target.checked)} />
                 <span className="roll-name">
                   <strong>{r.name}</strong>
                   <span className="muted">{r.class}</span>

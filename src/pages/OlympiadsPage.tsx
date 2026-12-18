@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/ui'
-import { useAction, useLoad } from '../classroom/hooks'
+import { useAction, useLoad, useNow } from '../classroom/hooks'
 import { ErrorNote, Loading } from '../classroom/ui'
 import { RequireClassroom } from '../olympiad/ConsentForm'
 import { inDays, isoToLocal, localToIso } from '../olympiad/dates'
@@ -25,7 +25,7 @@ function Olympiads() {
     return { olympiads, teaching: classes.filter((c) => c.role === 'teacher' && !c.archived) }
   }, [api])
   const [panel, setPanel] = useState<'create' | 'join' | null>(null)
-  const [now] = useState(() => Date.now())
+  const now = useNow()
 
   const teacher = (list.data?.teaching.length ?? 0) > 0
   const items = list.data?.olympiads ?? []

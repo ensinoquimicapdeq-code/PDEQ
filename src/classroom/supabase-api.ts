@@ -32,7 +32,26 @@ import type {
 } from './types'
 
 const PERSON = 'id, full_name, avatar_url'
+/** Autor que saiu da turma (o perfil deixa de ser visível para os colegas). */
+const gone = (id: string) => ({ id, full_name: 'Ex-participante', avatar_url: null })
 const BUCKET = 'materiais'
+/** Os mesmos tipos aceitos pelo bucket (migração 0002). */
+const MIME_BY_EXT: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  doc: 'application/msword',
+  ppt: 'application/vnd.ms-powerpoint',
+  xls: 'application/vnd.ms-excel',
+  txt: 'text/plain',
+  csv: 'text/csv',
+}
 
 /** Traduz erros do servidor para frases que a pessoa entende. */
 function friendly(error: PostgrestError | { message: string }): Error {
@@ -133,20 +152,24 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
           .eq('class_id', classId)
           .order('created_at', { ascending: false })
           .limit(200),
-      ) as unknown as Post[]
+      ) as unknown as Array<Post & { author_id: string }>
+      // Quem saiu da turma deixa de ter o perfil visível: o post continua, com um nome genérico.
+      for (const p of posts) p.author ??= gone(p.author_id)
       const ids = posts.map((p) => p.id)
       if (!ids.length) return { posts, comments: [], reactions: [] }
       const [comments, reactions] = await Promise.all([
         sb
           .from('comments')
-          .select(`id, post_id, body, created_at, author:profiles!comments_author_id_fkey(${PERSON})`)
+          .select(`id, post_id, body, created_at, author_id, author:profiles!comments_author_id_fkey(${PERSON})`)
           .in('post_id', ids)
           .order('created_at'),
         sb.from('post_reactions').select('post_id, user_id, emoji').in('post_id', ids),
       ])
+      const list = must(comments) as unknown as Array<Comment & { author_id: string }>
+      for (const c of list) c.author ??= gone(c.author_id)
       return {
         posts,
-        comments: must(comments) as unknown as Comment[],
+        comments: list,
         reactions: must(reactions) as PostReaction[],
       }
     },
@@ -183,7 +206,10 @@ export function createSupabaseApi(sb: SupabaseClient): ClassroomApi {
       const safe = file.name.normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)
       const folder = forDelivery ? `${classId}/entregas/${await uid()}` : classId
       const path = `${folder}/${crypto.randomUUID()}-${safe}`
-      const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+      // Sem Office instalado (ou vindo do WhatsApp), o navegador manda .docx/.pptx sem tipo e o servidor recusa.
+      const type = file.type || MIME_BY_EXT[file.name.split('.').pop()?.toLowerCase() ?? ''] || ''
+      const body = type && type !== file.type ? new File([file], file.name, { type }) : file
+      const { error } = await sb.storage.from(BUCKET).upload(path, body, { contentType: type || undefined, upsert: false })
       if (error) {
         if (/exceeded|too large|size/i.test(error.message)) throw new Error(`"${file.name}" passa de 20 MB.`)
         if (/mime|type/i.test(error.message)) throw new Error(`O tipo do arquivo "${file.name}" não é aceito.`)

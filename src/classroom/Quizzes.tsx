@@ -230,10 +230,14 @@ function QuizEditor({ quiz, onClose }: { quiz: Quiz | null; onClose: (saved: boo
     e.target.value = ''
     if (!file) return
     const { questions, errors } = parseQuizCsv(decodeCsv(await file.arrayBuffer()))
+    const blank = items.length === 1 && !items[0].prompt.trim() && items[0].options.every((o) => !o.trim())
+    const room = MAX_QUESTIONS - (blank ? 0 : items.length)
+    const fit = Math.max(0, Math.min(questions.length, room))
     append(questions)
+    const left = questions.length - fit
     setNotice({
-      ok: questions.length ? `${questions.length} ${questions.length === 1 ? 'pergunta importada' : 'perguntas importadas'} de ${file.name}.` : '',
-      errors,
+      ok: fit ? `${fit} ${fit === 1 ? 'pergunta importada' : 'perguntas importadas'} de ${file.name}.` : '',
+      errors: left > 0 ? [...errors, `${left} ${left === 1 ? 'pergunta ficou' : 'perguntas ficaram'} de fora: o quiz aceita até ${MAX_QUESTIONS}.`] : errors,
     })
     if (!title.trim() && questions.length) setTitle(file.name.replace(/\.(csv|txt)$/i, '').replace(/[_-]+/g, ' '))
   }

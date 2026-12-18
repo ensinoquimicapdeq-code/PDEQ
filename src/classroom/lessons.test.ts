@@ -8,9 +8,11 @@ const lesson = (id: string, kind: Lesson['kind'], held_on: string, closes_at: st
 
 describe('weekStart', () => {
   it('volta para a segunda-feira', () => {
-    expect(weekStart(new Date(2026, 11, 14))).toBe('2026-12-14') // segunda
-    expect(weekStart(new Date(2026, 11, 20, 22))).toBe('2026-12-14') // domingo à noite
-    expect(weekStart(new Date(2027, 0, 1))).toBe('2026-12-28') // vira o ano
+    expect(weekStart(new Date('2026-12-14T08:00:00-03:00'))).toBe('2026-12-14') // segunda
+    expect(weekStart(new Date('2026-12-20T22:00:00-03:00'))).toBe('2026-12-14') // domingo à noite
+    expect(weekStart(new Date('2027-01-01T12:00:00-03:00'))).toBe('2026-12-28') // vira o ano
+    // 01h de segunda em UTC ainda é domingo em São Luís: a semana não vira antes da hora
+    expect(weekStart(new Date('2026-12-21T01:00:00Z'))).toBe('2026-12-14')
   })
   it('formata a data curta', () => expect(shortDate('2026-12-14')).toBe('14/12'))
 })

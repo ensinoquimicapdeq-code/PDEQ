@@ -5,6 +5,7 @@ import { createSupabaseApi } from '../classroom/supabase-api'
 import type { ClassroomApi } from '../classroom/types'
 import { authMessage } from './auth-messages'
 import { demoMode, supabase } from './supabase'
+import { claimDevice } from './device-owner'
 
 export interface CurrentUser {
   id: string
@@ -80,11 +81,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatarUrl: meta.avatar_url ?? null,
       }
     }
+    // Outra conta neste aparelho: apaga o desempenho local da anterior e recarrega.
+    const claim = (session: Session | null) => {
+      if (session?.user && claimDevice(session.user.id)) window.location.reload()
+    }
     supabase.auth.getSession().then(({ data }) => {
+      claim(data.session)
       setUser(toUser(data.session))
       setReady(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(toUser(session)))
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      claim(session)
+      setUser(toUser(session))
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 

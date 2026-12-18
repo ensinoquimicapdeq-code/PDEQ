@@ -76,6 +76,28 @@ export default function TeachersPage() {
       </section>
 
       <section className="block">
+        <h2 className="block-title">Para movimentar a turma</h2>
+        <ul className="plain-list">
+          <li>
+            <strong>Quiz ao vivo</strong>: na aba Quiz da turma, monte as perguntas (ou importe uma planilha .csv) e projete no
+            telão. A turma responde pelo celular, com tempo e placar.
+          </li>
+          <li>
+            <strong>Olimpíadas</strong>: fases com datas e questões do PDEQ, para uma ou várias turmas, com pontos, ofensiva e
+            ranking. Quem aparece no ranking é o estudante que escolhe aparecer. <Link to="/olimpiadas">Olimpíadas</Link>
+          </li>
+          <li>
+            <strong>Campanhas</strong>: a programação da Semana da Química ou de um ciclo de seminários, com inscrição nas
+            atividades, chamada e planilha de horas de presença. <Link to="/campanhas">Campanhas</Link>
+          </li>
+          <li>
+            <strong>Avaliação da aula</strong>: a turma avalia cada aula de forma anônima e dá a opinião da semana; você vê o
+            resumo quando há respostas suficientes.
+          </li>
+        </ul>
+      </section>
+
+      <section className="block">
         <h2 className="block-title">O que a turma encontra</h2>
         <ul className="plain-list">
           <li>

@@ -16,6 +16,16 @@ import './styles/campaign.css'
 import './styles/print.css'
 import App from './App'
 
+// Depois de uma publicação nova, quem estava com o site aberto pede arquivos que não existem
+// mais: recarrega uma vez para pegar a versão nova (sem entrar em ciclo).
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('pdeq:reload') ?? 0)
+  if (Date.now() - last < 10_000) return
+  event.preventDefault()
+  sessionStorage.setItem('pdeq:reload', String(Date.now()))
+  window.location.reload()
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

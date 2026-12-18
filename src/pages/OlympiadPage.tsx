@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
-import { relativeTime, useAction, useLoad } from '../classroom/hooks'
+import { relativeTime, useAction, useLoad, useNow } from '../classroom/hooks'
 import { ErrorNote, Loading } from '../classroom/ui'
 import type { OlympiadDetail } from '../classroom/types'
 import { ConsentForm, RequireClassroom } from '../olympiad/ConsentForm'
@@ -31,7 +31,7 @@ function Olympiad() {
   const { olympiadId = '' } = useParams()
   const detail = useLoad(() => api!.olympiad(olympiadId), [api, olympiadId])
   const [params, setParams] = useSearchParams()
-  const [now] = useState(() => Date.now())
+  const now = useNow()
 
   if (detail.loading) return <div className="page"><Loading label="Abrindo a olimpíada…" /></div>
   if (!detail.data) {

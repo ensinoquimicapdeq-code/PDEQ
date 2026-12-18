@@ -57,7 +57,7 @@ const DAY = 86_400_000
 /** "termina em 3 dias", "começa amanhã", "encerrada em 12/03". */
 export function phaseLabel(opens: string, closes: string, now: number, closedWord = 'encerrada'): string {
   const phase = phaseOf(opens, closes, now)
-  const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Fortaleza' })
   const days = (iso: string) => Math.ceil((Date.parse(iso) - now) / DAY)
   if (phase === 'closed') return `${closedWord} em ${date(closes)}`
   if (phase === 'soon') {

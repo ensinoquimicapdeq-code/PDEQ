@@ -205,7 +205,7 @@ const cadeias: Deck = {
     {
       id: 'cc-aromatica', prompt: 'Como se classifica esta cadeia?',
       molecules: [hexagon('metilbenzeno', true, { atoms: [{ x: 0, y: 2 }], bonds: [[0, 6]] })],
-      answer: 'Fechada, aromática', detail: 'Tem anel benzênico. A cadeia é mista: anel + ramificação.', example: 'Metilbenzeno (tolueno).',
+      answer: 'Mista e aromática', detail: 'Tem anel benzênico (aromática) e um grupo metil fora do anel: parte fechada + parte aberta = cadeia mista.', example: 'Metilbenzeno (tolueno).',
     },
   ],
 }

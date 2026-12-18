@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
-import { useLoad } from '../classroom/hooks'
+import { useLoad, useNow } from '../classroom/hooks'
 import { ErrorNote, Loading } from '../classroom/ui'
 import { Attendance, Report } from '../campaign/Attendance'
 import { campaignPhase, daysLabel, duration } from '../campaign/logic'
@@ -31,7 +30,7 @@ function Campaign() {
   const { campaignId = '' } = useParams()
   const detail = useLoad(() => api!.campaign(campaignId), [api, campaignId])
   const [params, setParams] = useSearchParams()
-  const [now] = useState(() => Date.now())
+  const now = useNow()
 
   if (detail.loading) return <div className="page"><Loading label="Abrindo a programação…" /></div>
   if (!detail.data) {

@@ -38,8 +38,11 @@ Não use a chave `service_role` / `secret` no site. Ela ignora todas as regras.
 9. Faça o mesmo com [`supabase/migrations/0008_campanhas.sql`](../supabase/migrations/0008_campanhas.sql).
    Ele cria as campanhas (Semana da Química, seminários): programação com vagas, inscrição dos estudantes,
    chamada e relatório de horas de presença.
+10. Faça o mesmo com [`supabase/migrations/0009_correcoes.sql`](../supabase/migrations/0009_correcoes.sql).
+    São correções de segurança: esconde as questões das fases futuras da olimpíada, trava o gabarito depois das
+    primeiras respostas, impede o estudante de apagar a entrega já corrigida, entre outras.
 
-Os oito arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
+Os nove arquivos devem rodar sem erro, nessa ordem. As regras deles são testadas a cada publicação
 (`npm run test:db`).
 
 ## 3. Ligar o cadastro com e-mail e senha

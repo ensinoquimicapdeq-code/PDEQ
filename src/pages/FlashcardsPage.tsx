@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Molecule } from '../components/Molecule'
@@ -73,6 +73,7 @@ function Study({ deck }: { deck: Deck }) {
   const [flipped, setFlipped] = useState(false)
   const [missed, setMissed] = useState<Flashcard[]>([])
   const card = queue[i]
+  const cardRef = useRef<HTMLButtonElement>(null)
 
   const grade = useCallback(
     (knew: boolean) => {
@@ -81,6 +82,8 @@ function Study({ deck }: { deck: Deck }) {
       if (!knew) setMissed((m) => [...m, card])
       setFlipped(false)
       setI((n) => n + 1)
+      // o botão clicado fica desabilitado: o foco vai para o próximo cartão
+      requestAnimationFrame(() => cardRef.current?.focus())
     },
     [answer, card, flipped],
   )
@@ -125,6 +128,7 @@ function Study({ deck }: { deck: Deck }) {
       {card ? (
         <>
           <button
+            ref={cardRef}
             type="button"
             className={`flashcard${flipped ? ' is-flipped' : ''}`}
             onClick={() => setFlipped((f) => !f)}

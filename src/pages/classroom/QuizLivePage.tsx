@@ -33,17 +33,21 @@ function useQuizState(api: ClassroomApi, sid: string) {
   const [state, setState] = useState<QuizState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [offset, setOffset] = useState(0)
+  // Pedidos podem se sobrepor (internet lenta): vale a resposta mais nova que chegar,
+  // e uma resposta mais antiga que chegue depois é ignorada.
   const counter = useRef(0)
+  const applied = useRef(0)
   const refresh = useCallback(async () => {
     const n = ++counter.current
     try {
       const s = await api.quizState(sid)
-      if (n !== counter.current) return
+      if (n <= applied.current) return
+      applied.current = n
       setState(s)
       setOffset(Date.parse(s.now) - Date.now())
       setError(null)
     } catch (e) {
-      if (n === counter.current) setError(e instanceof Error ? e.message : 'Algo deu errado.')
+      if (n > applied.current) setError(e instanceof Error ? e.message : 'Algo deu errado.')
     }
   }, [api, sid])
   const finished = state?.status === 'finished'

@@ -52,7 +52,9 @@ function Round() {
       </div>
     )
   }
-  return <Play olympiadId={olympiadId} roundId={roundId} title={round.title} ids={round.question_ids} initial={data.data.answers} />
+  // Questão que saiu do banco do PDEQ não trava a fase: fica de fora.
+  const ids = round.question_ids.filter((id) => QUESTION_BY_ID.has(id))
+  return <Play olympiadId={olympiadId} roundId={roundId} title={round.title} ids={ids} initial={data.data.answers.filter((a) => ids.includes(a.question_id))} />
 }
 
 function Play({
@@ -88,7 +90,19 @@ function Play({
   const q = QUESTION_BY_ID.get(qid)
   const verify = () =>
     run(async () => {
-      const r = await api!.answerOlympiad(roundId, qid, chosen!)
+      let r: OlympiadAnswerResult
+      try {
+        r = await api!.answerOlympiad(roundId, qid, chosen!)
+      } catch (e) {
+        // A resposta pode ter sido gravada e o retorno se perdido na rede: retoma do que o servidor tem.
+        if (e instanceof Error && /já respondeu/.test(e.message)) {
+          const saved = await api!.myRoundAnswers(roundId)
+          setAnswers(saved.filter((a) => ids.includes(a.question_id)))
+          setChosen(null)
+          return
+        }
+        throw e
+      }
       setResult(r)
       setCombo(r.combo)
       setAnswers((list) => [...list, { question_id: qid, choice: chosen!, correct: r.correct, points: r.points }])

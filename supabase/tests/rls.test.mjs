@@ -40,6 +40,7 @@ await db.exec(readFileSync(`${dir}/0005_avaliacoes.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0006_quiz.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0007_olimpiadas.sql`, 'utf8'))
 await db.exec(readFileSync(`${dir}/0008_campanhas.sql`, 'utf8'))
+await db.exec(readFileSync(`${dir}/0009_correcoes.sql`, 'utf8'))
 ok(true, 'migrações aplicadas sem erro')
 
 const U = {
@@ -510,6 +511,27 @@ await as(U.prof, `select public.update_campaign($1, 'Semana da Química 2027', '
 ok((await as(more.prof2, `delete from public.campaigns where id = $1 returning id`, [camp])).rows.length === 0, 'só quem criou apaga a campanha')
 ok((await as(U.ana, `delete from public.campaign_activities where id = $1 returning id`, [a2])).rows.length === 0, 'aluna não apaga atividade')
 ok((await as(more.prof2, `delete from public.campaign_activities where id = $1 returning id`, [a2])).rows.length === 1, 'organizador apaga atividade')
+
+// --- correções (0009) ---
+ok((await as(U.ana, `select * from public.olympiad_rounds`)).rows.length === 0, 'aluna não lê as fases direto da tabela (nem as questões das futuras)')
+ok((await as(U.prof, `select * from public.olympiad_rounds where olympiad_id = $1`, [oid])).rows.length === 2, 'organizador continua lendo as fases')
+ok(/gabarito/.test((await fails(U.prof, `select public.save_round($1, $2, 'Fase 1: funções orgânicas', now() - interval '1 hour', now() + interval '4 days', array['es-01','es-02','es-03'], '{"es-01":1,"es-02":1,"es-03":0}'::jsonb)`, [oid, r1])) || ''), 'fase com respostas não troca o gabarito')
+ok(/fases fora/.test((await fails(U.prof, `select public.update_olympiad($1, 'Olimpíada', '', now() - interval '1 day', now() + interval '2 days')`, [oid])) || ''), 'encurtar a olimpíada não deixa fase de fora')
+const a4 = (await act(U.prof, null, 'Mesa-redonda', `now() + interval '30 minutes'`, `now() + interval '90 minutes'`)).rows[0].id
+await signup(extra.caio, a4)
+await as(U.prof, `select public.set_attendance($1, $2, true)`, [a4, extra.caio])
+ok(/presença já foi marcada/.test((await fails(extra.caio, `select public.signup_activity($1, false)`, [a4])) || ''), 'com a presença marcada, não dá para cancelar a inscrição')
+let keyFail = false
+try {
+  await db.query(`update public.assignment_keys set answers = '{"es-01":"b"}'::jsonb where assignment_id = $1`, [aid])
+} catch {
+  keyFail = true
+}
+ok(keyFail, 'gabarito com alternativa inválida é recusado')
+await as(U.prof, `update public.classes set students_can_post = false where id = $1`, [cls.id])
+const avisoAna = (await db.query(`insert into public.posts (class_id, author_id, kind, body) values ($1, $2, 'aviso', 'oi') returning id`, [cls.id, U.ana])).rows[0].id
+ok(Boolean(await fails(U.ana, `update public.posts set body = 'editado' where id = $1`, [avisoAna])), 'com o mural fechado para estudantes, a aluna não edita a publicação')
+ok((await as(U.prof, `update public.posts set pinned = true where id = $1 returning id`, [avisoAna])).rows.length === 1, 'o professor continua fixando')
 
 // --- saída e remoção ---
 ok(Boolean(await fails(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])) || (await as(U.prof, `delete from public.class_members where user_id = $1 returning 1`, [U.prof])).rows.length === 0, 'dono não sai da própria turma')

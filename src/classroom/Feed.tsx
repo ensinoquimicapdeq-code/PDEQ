@@ -424,7 +424,8 @@ export function PostCard({ post }: { post: Post }) {
   const authorRole = roster.find((r) => r.user_id === post.author.id)?.role
   const topic = post.topic_id ? TOPIC_BY_ID.get(post.topic_id) : undefined
   const doubts = feed.reactions.filter((r) => r.post_id === post.id && r.emoji === '❓').length
-  const canEdit = post.author.id === me
+  // post fixado pelo professor só o professor edita (regra do servidor)
+  const canEdit = post.author.id === me && (!post.pinned || isTeacher)
   const canDelete = canEdit || isTeacher
 
   return (
@@ -460,7 +461,7 @@ export function PostCard({ post }: { post: Post }) {
             <button
               type="button"
               className="btn btn-primary btn-small"
-              disabled={busy}
+              disabled={busy || (!draft.trim() && !post.title?.trim())}
               onClick={async () => {
                 if (await run(() => api.updatePost(post.id, { body: draft.trim() }))) {
                   setEditing(false)

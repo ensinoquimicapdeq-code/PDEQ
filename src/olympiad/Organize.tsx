@@ -175,7 +175,8 @@ export function Organize({ o, reload }: { o: OlympiadDetail; reload: () => Promi
 function RoundEditor({ o, round, onClose }: { o: OlympiadDetail; round: OlympiadRound | null; onClose: (saved: boolean) => void }) {
   const { api } = useAuth()
   const [defaults] = useState(() => {
-    const start = Math.max(Date.now(), Date.parse(o.starts_at))
+    // dentro do período da olimpíada, mesmo se ela já acabou
+    const start = Math.min(Math.max(Date.now(), Date.parse(o.starts_at)), Date.parse(o.ends_at) - 3_600_000)
     const end = Math.min(start + 7 * 86_400_000, Date.parse(o.ends_at))
     return { opens: isoToLocal(new Date(start).toISOString()), closes: isoToLocal(new Date(end).toISOString()) }
   })
@@ -216,7 +217,8 @@ function RoundEditor({ o, round, onClose }: { o: OlympiadDetail; round: Olympiad
         </label>
       </div>
       <p className="field-help">
-        A olimpíada vai de {new Date(o.starts_at).toLocaleDateString('pt-BR')} a {new Date(o.ends_at).toLocaleDateString('pt-BR')}; a fase precisa caber nesse período.
+        A olimpíada vai de {new Date(o.starts_at).toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza' })} a{' '}
+        {new Date(o.ends_at).toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza' })} (horário de São Luís); a fase precisa caber nesse período.
       </p>
 
       <fieldset className="field" disabled={locked}>

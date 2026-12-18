@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ErrorBoundary } from './ErrorBoundary'
 import { DemoBar } from '../classroom/ui'
 import { useAuth } from '../services/auth'
 import { signInPath } from '../services/return-path'
@@ -116,6 +117,7 @@ export function Layout() {
       </header>
 
       <main id="conteudo" className="site-main">
+        <ErrorBoundary resetKey={pathname}>
         <Suspense
           fallback={
             <div className="page-loading" aria-live="polite">
@@ -125,6 +127,7 @@ export function Layout() {
         >
           <Outlet />
         </Suspense>
+        </ErrorBoundary>
       </main>
 
       <footer className="site-footer no-print">
